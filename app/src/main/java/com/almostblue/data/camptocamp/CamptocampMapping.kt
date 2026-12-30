@@ -1,20 +1,23 @@
 package com.almostblue.data.camptocamp
 
-import com.almostblue.data.Sector
-import com.almostblue.data.SubSector
+import com.almostblue.data.imported.ImportedSector
+import com.almostblue.data.imported.ImportedSubSector
 import com.almostblue.data.remote.worstRockType
 import com.almostblue.domain.Orientation
 import com.almostblue.domain.RockType
+import kotlinx.serialization.Serializable
 
 /**
- * Mapping Camptocamp → modèle Almost Blue.
+ * Mapping Camptocamp → [ImportedSector].
  *
- * - Un site `climbing_outdoor` devient un [Sector], avec le GPS du site (un seul appel météo).
- * - Chaque orientation d'un secteur enfant (`waypoint_children`) devient un [SubSector].
- * - Un enfant sans orientation est **ignoré et signalé** dans [C2cSector.skipped]. Il ne
+ * - Un site `climbing_outdoor` devient un secteur, avec le GPS du site (un seul appel météo).
+ * - Chaque orientation d'un secteur enfant (`waypoint_children`) devient un sous-secteur.
+ * - Un enfant sans orientation donne UN sous-secteur « à définir »
+ *   (`sourceOrientation = null`, ID sans face) : l'utilisateur la fixe à la main. Il ne
  *   reprend pas les orientations du site, qui agrègent souvent celles de tous les secteurs
  *   (Buoux : SE, SW, W, S) et créeraient des faces fictives.
- * - Un site sans enfant donne un sous-secteur par orientation du site.
+ * - Un site sans enfant donne un sous-secteur par orientation du site, ou un seul
+ *   « à définir » s'il n'en a pas.
  * - Roche : celle de l'enfant, sinon celle du site. La moins bonne l'emporte, et une roche
  *   inconnue ou absente donne SLOW.
  */
@@ -55,13 +58,20 @@ fun c2cSectorId(siteId: Long) = "c2c:site:$siteId"
 
 fun c2cSubSectorId(siteId: Long, childId: Long, face: Orientation) = "c2c:site:$siteId:sector:$childId:${face.name}"
 
+/** Enfant sans orientation : l'ID ne porte pas de face, il reste stable quand l'utilisateur la fixe. */
+fun c2cUndefinedSubSectorId(siteId: Long, childId: Long) = "c2c:site:$siteId:sector:$childId"
+
 /** Site sans secteur enfant : la face est rattachée au site lui-même. */
 fun c2cSiteFaceId(siteId: Long, face: Orientation) = "c2c:site:$siteId:face:${face.name}"
+
+/** Site sans enfant ni orientation. */
+fun c2cUndefinedSiteFaceId(siteId: Long) = "c2c:site:$siteId:face"
 
 /** Lien « Modifier sur Camptocamp » exigé pour chaque document affiché. */
 fun c2cDocumentUrl(documentId: Long) = "https://www.camptocamp.org/waypoints/$documentId"
 
 /** Attribution CC BY-SA d'un document : auteur camptocamp.org, lien source, licence. */
+@Serializable
 data class C2cAttribution(
     val documentId: Long,
     val title: String,
@@ -69,13 +79,6 @@ data class C2cAttribution(
     val attributionUrl: String?,
     val licenseId: String?,
     val licenseUrl: String?,
-)
-
-/** Résultat du mapping : le [Sector], les secteurs ignorés et les attributions à afficher. */
-data class C2cSector(
-    val sector: Sector,
-    val skipped: List<String>,
-    val attributions: List<C2cAttribution>,
 )
 
 fun C2cWaypoint.attribution() = C2cAttribution(
@@ -100,44 +103,55 @@ private fun childName(childTitle: String, siteTitle: String): String {
 private fun faceName(name: String, face: Orientation, faceCount: Int) =
     if (faceCount > 1) "$name (${face.name})" else name
 
+/** Un sous-secteur par face, ou un seul « à définir » sans face. */
+private fun subSectorsOf(
+    name: String,
+    faces: List<Orientation>,
+    rock: RockType,
+    faceId: (Orientation) -> String,
+    undefinedId: String,
+): List<ImportedSubSector> =
+    if (faces.isEmpty()) listOf(ImportedSubSector(undefinedId, name, null, rock))
+    else faces.map { face -> ImportedSubSector(faceId(face), faceName(name, face, faces.size), face, rock) }
+
 /**
  * [children] : documents complets des secteurs enfants (le résumé n'a ni orientation ni roche).
  * Null si le site n'a pas de GPS lisible.
  */
-fun mapC2cSite(site: C2cWaypoint, children: List<C2cWaypoint>): C2cSector? {
+fun mapC2cSite(site: C2cWaypoint, children: List<C2cWaypoint>, nowMs: Long = 0): ImportedSector? {
     val position = site.geometry.toLatLon() ?: return null
-    val siteTitle = site.locales.bestTitle() ?: "Camptocamp #${site.documentId}"
+    val siteId = site.documentId
+    val siteTitle = site.locales.bestTitle() ?: "Camptocamp #$siteId"
     val siteRock = c2cRockTypeOrNull(site.rockTypes)
-    val skipped = mutableListOf<String>()
 
     val subSectors = if (children.isEmpty()) {
-        val faces = c2cOrientations(site.orientations)
-        if (faces.isEmpty()) skipped += siteTitle
-        faces.map { face ->
-            SubSector(c2cSiteFaceId(site.documentId, face), faceName(siteTitle, face, faces.size), face, siteRock ?: RockType.SLOW)
-        }
+        subSectorsOf(
+            name = siteTitle,
+            faces = c2cOrientations(site.orientations),
+            rock = siteRock ?: RockType.SLOW,
+            faceId = { c2cSiteFaceId(siteId, it) },
+            undefinedId = c2cUndefinedSiteFaceId(siteId),
+        )
     } else {
         children.flatMap { child ->
-            val name = childName(child.locales.bestTitle() ?: "#${child.documentId}", siteTitle)
-            val faces = c2cOrientations(child.orientations)
-            if (faces.isEmpty()) skipped += name
-            val rock = c2cRockTypeOrNull(child.rockTypes) ?: siteRock ?: RockType.SLOW
-            faces.map { face ->
-                SubSector(c2cSubSectorId(site.documentId, child.documentId, face), faceName(name, face, faces.size), face, rock)
-            }
+            subSectorsOf(
+                name = childName(child.locales.bestTitle() ?: "#${child.documentId}", siteTitle),
+                faces = c2cOrientations(child.orientations),
+                rock = c2cRockTypeOrNull(child.rockTypes) ?: siteRock ?: RockType.SLOW,
+                faceId = { c2cSubSectorId(siteId, child.documentId, it) },
+                undefinedId = c2cUndefinedSubSectorId(siteId, child.documentId),
+            )
         }
     }
 
-    return C2cSector(
-        sector = Sector(
-            id = c2cSectorId(site.documentId),
-            name = siteTitle,
-            latitude = position.latitude,
-            longitude = position.longitude,
-            altitude = site.elevation,
-            subSectors = subSectors,
-        ),
-        skipped = skipped,
+    return ImportedSector(
+        id = c2cSectorId(siteId),
+        name = siteTitle,
+        latitude = position.latitude,
+        longitude = position.longitude,
+        altitude = site.elevation,
+        subSectors = subSectors,
         attributions = listOf(site.attribution()) + children.map { it.attribution() },
+        importedAtMs = nowMs,
     )
 }

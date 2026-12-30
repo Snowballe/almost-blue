@@ -45,7 +45,7 @@ class CamptocampClientTest {
         val result = client.getSector(102357)!!
         assertEquals(13, fetcher.calls.size)
         assertEquals("waypoints/102357", fetcher.calls[0].first)
-        assertEquals(12, result.sector.subSectors.size) // 12 enfants × 1 orientation
+        assertEquals(12, result.subSectors.size) // 12 enfants × 1 orientation
         assertEquals(13, result.attributions.size)
     }
 

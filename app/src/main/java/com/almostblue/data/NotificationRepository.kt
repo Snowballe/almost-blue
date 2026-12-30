@@ -13,8 +13,8 @@ import kotlinx.serialization.json.Json
 
 /**
  * État de notifications — remplace useNotificationStore.ts.
- * lastScores : clé `sectorId:orientation:rockType` → dernier score connu (détection
- * des transitions !good → good). lastDigestDate/Summary : gardes anti-doublon
+ * lastScores : clé `sub:<subSectorId>` (voir subSectorScoreKey) → dernier score connu
+ * (détection des transitions !good → good). lastDigestDate/Summary : gardes anti-doublon
  * du digest quotidien. lastCheckAtMs/lastDigestFiredAtMs : journal de fiabilité
  * (diagnostic Doze/OEM, affiché dans Réglages).
  */

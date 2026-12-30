@@ -4,7 +4,7 @@ import com.almostblue.data.NotificationRepository
 import com.almostblue.data.Sector
 import com.almostblue.data.SectorsRepository
 import com.almostblue.data.SettingsRepository
-import com.almostblue.data.sectors as allSectorsDefault
+import com.almostblue.data.SubSector
 import com.almostblue.domain.Orientation
 import com.almostblue.domain.PARIS_ZONE
 import com.almostblue.domain.RockType
@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.first
  * Flux :
  *  1. checkAndNotify() est appelé par le CheckWorker (WorkManager).
  *  2. Pour chaque secteur favori, on calcule le meilleur score par (orientation, roche).
+ *     Les secteurs viennent de [sectorsProvider] (SectorCatalog : Sectors.kt + importés,
+ *     lus depuis DataStore uniquement) ; un ID favori sans secteur résolu est ignoré.
  *  3. Si un score passe de !good → good par rapport au dernier check → notif.
  *  4. Les nouveaux scores sont persistés dans NotificationRepository.
  */
@@ -44,6 +46,9 @@ interface Notifier {
     fun display(notification: AppNotification)
 }
 
+/** Clé de lastScores : ID du sous-secteur, stable quand son orientation est corrigée. */
+fun subSectorScoreKey(subSectorId: String) = "sub:$subSectorId"
+
 private val DIGEST_DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM")
 
 class WeatherNotifier(
@@ -53,7 +58,7 @@ class WeatherNotifier(
     private val fetchForecast: suspend (latitude: Double, longitude: Double) -> WeatherForecast,
     private val notifier: Notifier,
     private val summarize: Summarizer = defaultSummarizer,
-    private val allSectors: List<Sector> = allSectorsDefault,
+    private val sectorsProvider: suspend () -> List<Sector>,
     private val today: () -> LocalDate = { LocalDate.now(PARIS_ZONE) },
 ) {
 
@@ -82,7 +87,7 @@ class WeatherNotifier(
         val lastScores = notificationRepo.lastScores.first()
         val newScores = lastScores.toMutableMap()
 
-        val favSectors = allSectors.filter { it.id in favoriteIds }
+        val favSectors = sectorsProvider().filter { it.id in favoriteIds }
 
         for (sector in favSectors) {
             val forecast = try {
@@ -91,31 +96,37 @@ class WeatherNotifier(
                 continue // Erreur réseau → on skip ce secteur
             }
 
-            // Dédupliquer par (orientation, roche) en gardant le premier
-            // sous-secteur représentatif : deux roches d'une même face ne
-            // sèchent pas à la même vitesse (ex. Pen-Hir N : Menhir FAST
-            // vs Face nord SLOW), chacune mérite son propre suivi.
-            val faceMap = LinkedHashMap<Pair<Orientation, RockType>, String>()
+            // Grouper par (orientation, roche), le premier sous-secteur servant de
+            // représentant : deux roches d'une même face ne sèchent pas à la même
+            // vitesse (ex. Pen-Hir N : Menhir FAST vs Face nord SLOW), chacune
+            // mérite son propre suivi.
+            val faceMap = LinkedHashMap<Pair<Orientation, RockType>, MutableList<SubSector>>()
             for (ss in sector.subSectors) {
-                faceMap.putIfAbsent(ss.orientation to ss.rockType, ss.name)
+                faceMap.getOrPut(ss.orientation to ss.rockType) { mutableListOf() }.add(ss)
             }
 
             val newlyGood = mutableListOf<GoodOrientation>()
 
-            for ((face, subSectorName) in faceMap) {
+            for ((face, members) in faceMap) {
                 val (orientation, rockType) = face
-                val key = "${sector.id}:${orientation.name}:${rockType.name}"
-                // Clé d'avant le suivi par roche — lue en repli pour ne pas
-                // re-notifier tous les favoris déjà GOOD à la migration.
+                // Clé par sous-secteur : corriger une orientation à la main ne
+                // change pas la clé, donc pas de re-notification. La face était
+                // GOOD si l'un de ses sous-secteurs l'était.
+                val keys = members.map { subSectorScoreKey(it.id) }
+                // Anciens formats (sectorId:orientation:roche, puis sectorId:orientation),
+                // lus en repli pour ne pas re-notifier à la migration, puis effacés.
+                val faceKey = "${sector.id}:${orientation.name}:${rockType.name}"
                 val legacyKey = "${sector.id}:${orientation.name}"
                 val summary = summarize(forecast, orientation, rockType, 72)
-                val wasGood = (lastScores[key] ?: lastScores[legacyKey]) == WeatherScore.GOOD
+                val wasGood = keys.any { lastScores[it] == WeatherScore.GOOD } ||
+                    (lastScores[faceKey] ?: lastScores[legacyKey]) == WeatherScore.GOOD
 
                 if (summary.score == WeatherScore.GOOD && !wasGood) {
-                    newlyGood.add(GoodOrientation(orientation, subSectorName, summary.nextGoodWindow))
+                    newlyGood.add(GoodOrientation(orientation, members.first().name, summary.nextGoodWindow))
                 }
 
-                newScores[key] = summary.score
+                keys.forEach { newScores[it] = summary.score }
+                newScores.remove(faceKey)
                 newScores.remove(legacyKey)
             }
 
@@ -150,7 +161,7 @@ class WeatherNotifier(
         val favoriteIds = sectorsRepo.favoriteIds.first()
         if (favoriteIds.isEmpty()) return
 
-        val favSectors = allSectors.filter { it.id in favoriteIds }
+        val favSectors = sectorsProvider().filter { it.id in favoriteIds }
         val forecasts = mutableMapOf<String, WeatherForecast>()
 
         for (sector in favSectors) {

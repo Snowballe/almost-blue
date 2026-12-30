@@ -108,7 +108,7 @@ class WeatherNotifierTest {
             fetchForecast = { lat, lon -> fetch(lat, lon) },
             notifier = notifier,
             summarize = { f, o, r, h -> summarize(f, o, r, h) },
-            allSectors = allSectors,
+            sectorsProvider = { allSectors },
             today = { today },
         )
     }
@@ -319,11 +319,63 @@ class WeatherNotifierTest {
         assertTrue(h.notifier.displayed.isEmpty()) // déjà GOOD via la clé legacy
 
         val persisted = h.notificationRepo.lastScores.first()
-        assertEquals(WeatherScore.GOOD, persisted["test-mixed:N:FAST"])
-        assertEquals(WeatherScore.GOOD, persisted["test-mixed:N:SLOW"])
-        assertEquals(WeatherScore.GOOD, persisted["test-mixed:S:FAST"])
+        for (ss in sectorMixedRock.subSectors) {
+            assertEquals(WeatherScore.GOOD, persisted[subSectorScoreKey(ss.id)])
+        }
         assertFalse(persisted.containsKey("test-mixed:N"))
         assertFalse(persisted.containsKey("test-mixed:S"))
+    }
+
+    // ─── clés par sous-secteur, résolution du catalogue ─────────────────────────
+
+    @Test
+    fun `orientation corrigee a la main - meme cle, pas de re-notification`() = runTest {
+        val h = Harness(this)
+        h.allSectors = listOf(sectorMixedRock)
+        h.sectorsRepo.toggleFavorite("test-mixed")
+        h.summarize = { _, _, _, _ -> goodSummary() }
+        h.build().checkAndNotify()
+        assertEquals(1, h.notifier.displayed.size)
+
+        // « Face Sud » corrigée en Ouest : nouvelle face, mêmes IDs de sous-secteurs
+        h.allSectors = listOf(
+            sectorMixedRock.copy(
+                subSectors = sectorMixedRock.subSectors.map { if (it.id == "mr3") it.copy(orientation = Orientation.W) else it },
+            ),
+        )
+        h.build().checkAndNotify()
+        assertEquals(1, h.notifier.displayed.size)
+    }
+
+    @Test
+    fun `cle de face au format orientation-roche - lue en repli puis effacee`() = runTest {
+        val h = Harness(this)
+        h.allSectors = listOf(sectorMixedRock)
+        h.sectorsRepo.toggleFavorite("test-mixed")
+        h.notificationRepo.setScores(
+            mapOf(
+                "test-mixed:N:FAST" to WeatherScore.GOOD,
+                "test-mixed:N:SLOW" to WeatherScore.GOOD,
+                "test-mixed:S:FAST" to WeatherScore.GOOD,
+            ),
+        )
+        h.summarize = { _, _, _, _ -> goodSummary() }
+        h.build().checkAndNotify()
+        assertTrue(h.notifier.displayed.isEmpty())
+        val persisted = h.notificationRepo.lastScores.first()
+        assertEquals(setOf("sub:mr1", "sub:mr2", "sub:mr3"), persisted.keys)
+    }
+
+    @Test
+    fun `favori sans secteur resolu - ignore sans etre purge`() = runTest {
+        val h = Harness(this)
+        h.allSectors = listOf(sectorMixedRock)
+        h.sectorsRepo.toggleFavorite("c2c:site:999")
+        h.sectorsRepo.toggleFavorite("test-mixed")
+        h.summarize = { _, _, _, _ -> goodSummary() }
+        h.build().checkAndNotify()
+        assertEquals(listOf("test-mixed"), h.notifier.displayed.map { it.stableKey })
+        assertEquals(listOf("c2c:site:999", "test-mixed"), h.sectorsRepo.favoriteIds.first())
     }
 
     // ─── formatNextWindow ───────────────────────────────────────────────────────

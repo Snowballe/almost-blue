@@ -1,5 +1,6 @@
 package com.almostblue.data.camptocamp
 
+import com.almostblue.data.imported.ImportedSector
 import com.almostblue.data.remote.TtlDedupCache
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -17,7 +18,7 @@ import okhttp3.Request
  *   un moyen de contact : [userAgent] est donc obligatoire ;
  * - 100 requêtes par 10 s au plus ; au-delà, 429 avec Retry-After ;
  * - chaque document affiché porte son attribution CC BY-SA et un lien « Modifier
- *   sur Camptocamp » ([C2cSector.attributions]).
+ *   sur Camptocamp » ([ImportedSector.attributions]).
  */
 
 private const val CACHE_TTL_MS = 24L * 60 * 60 * 1000 // 24h
@@ -54,7 +55,7 @@ fun camptocampHttpFetcher(userAgent: String, baseUrl: String = CAMPTOCAMP_API_UR
 
 class CamptocampClient(
     private val fetch: CamptocampFetcher,
-    nowMs: () -> Long = System::currentTimeMillis,
+    private val nowMs: () -> Long = System::currentTimeMillis,
 ) {
     constructor(userAgent: String, baseUrl: String = CAMPTOCAMP_API_URL) :
         this(camptocampHttpFetcher(userAgent, baseUrl))
@@ -70,15 +71,15 @@ class CamptocampClient(
     }
 
     /**
-     * Site + documents complets de ses secteurs enfants → [C2cSector] ; null sans GPS.
+     * Site + documents complets de ses secteurs enfants → [ImportedSector] ; null sans GPS.
      * Coût : 1 + N requêtes (N = secteurs enfants `climbing_outdoor`), toutes mises en cache.
      */
-    suspend fun getSector(siteId: Long, forceRefresh: Boolean = false): C2cSector? {
+    suspend fun getSector(siteId: Long, forceRefresh: Boolean = false): ImportedSector? {
         val site = getWaypoint(siteId, forceRefresh)
         val children = site.associations.waypointChildren
             .filter { it.waypointType == "climbing_outdoor" }
             .map { getWaypoint(it.documentId, forceRefresh) }
-        return mapC2cSite(site, children)
+        return mapC2cSite(site, children, nowMs())
     }
 
     private suspend fun getWaypoint(id: Long, forceRefresh: Boolean): C2cWaypoint =
