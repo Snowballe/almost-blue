@@ -134,7 +134,7 @@ class WeatherNotifier(
                 val timing = formatNextWindow(getEarliestWindow(newlyGood.map { it.nextGoodWindow }), today())
                 notifier.display(
                     AppNotification(
-                        title = "${sector.name} — $timing",
+                        title = "${sector.name} · $timing",
                         body = buildNotificationBody(newlyGood, faceMap.size),
                         stableKey = sector.id,
                     ),

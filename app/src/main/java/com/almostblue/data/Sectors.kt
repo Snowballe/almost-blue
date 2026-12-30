@@ -87,7 +87,7 @@ val sectors: List<Sector> = listOf(
         latitude = 48.258449,
         longitude = -4.621312,
         altitude = 50,
-        notes = "Quartzite (grès armoricain), ambiance marine engagée. Accès 90 % des voies en rappel — maîtriser la manœuvre. Attention marée et houle sur les secteurs bas.",
+        notes = "Quartzite (grès armoricain), ambiance marine engagée. Accès 90 % des voies en rappel - maîtriser la manœuvre. Attention marée et houle sur les secteurs bas.",
         subSectors = listOf(
             // ── Face W ─────────────────────────────────────────────────────
             SubSector("pen-hir-grande-falaise", "Grande falaise", W, FAST_RESERVED,
@@ -131,7 +131,7 @@ val sectors: List<Sector> = listOf(
         latitude = 43.8297,
         longitude = 5.379,
         altitude = 400,
-        notes = "Calcaire classique du Luberon, voies de tous niveaux 5b–8c.",
+        notes = "Calcaire classique du Luberon, voies de tous niveaux 5b-8c.",
         subSectors = listOf(
             SubSector("buoux-toit", "Le Toit", S, SLOW),
             SubSector("buoux-dalle", "La Dalle", SE, SLOW),
@@ -142,7 +142,7 @@ val sectors: List<Sector> = listOf(
 
     Sector(
         id = "verdon-escalès",
-        name = "Verdon — Escalès",
+        name = "Verdon - Escalès",
         latitude = 43.7693,
         longitude = 6.3956,
         altitude = 900,
@@ -157,7 +157,7 @@ val sectors: List<Sector> = listOf(
 
     Sector(
         id = "calanques-morgiou",
-        name = "Calanques — Morgiou",
+        name = "Calanques - Morgiou",
         latitude = 43.2172,
         longitude = 5.4477,
         altitude = 0,
@@ -187,27 +187,27 @@ val sectors: List<Sector> = listOf(
         latitude = 48.388395,
         longitude = -4.376536,
         altitude = 80, // estimation — falaise dans les bois de Plougastel (~80 m NGF)
-        notes = "Grès du Dévonien, Plougastel-Daoulas (29). Terrain privé — comportement respectueux " +
+        notes = "Grès du Dévonien, Plougastel-Daoulas (29). Terrain privé - comportement respectueux " +
             "exigé (pas de feu, bivouac, camping). Accès depuis Brest : RN 165 dir. Quimper → " +
             "après le pont de l'Iroise, 2e sortie Plougastel → rond-point dir. 'Toull Ar Rohou'. " +
             "Parking 50 m après la patte d'oie, chemin d'accès 50 m plus bas. Topo CAF Brest 2003.",
         subSectors = listOf(
             SubSector("imperatrice-grand-toit", "Grand Toit", NW, FAST_RESERVED,
-                notes = "35 m, 12 voies 4–8b. Les voies les plus dures du site."),
+                notes = "35 m, 12 voies 4-8b. Les voies les plus dures du site."),
             SubSector("imperatrice-jy-va-ty", "J'y va t'y", NW, FAST_RESERVED,
-                notes = "40 m, 11 voies 4–7b."),
+                notes = "40 m, 11 voies 4-7b."),
             SubSector("imperatrice-fer-a-cheval", "Fer à Cheval", NW, FAST_RESERVED,
-                notes = "35 m, 12 voies 4–6c+."),
+                notes = "35 m, 12 voies 4-6c+."),
             SubSector("imperatrice-trou-de-godille", "Trou de Godille", W, FAST_RESERVED,
-                notes = "35 m, 4 voies 4–6a. Certains relais équipés."),
+                notes = "35 m, 4 voies 4-6a. Certains relais équipés."),
             SubSector("imperatrice-feuilles-mortes", "Feuilles Mortes", SW, FAST_RESERVED,
-                notes = "20 m, 3 voies 5–5+. Relais ré-équipé au sommet."),
+                notes = "20 m, 3 voies 5-5+. Relais ré-équipé au sommet."),
             SubSector("imperatrice-initiation", "Initiation", SE, FAST_RESERVED,
-                notes = "20 m, 14 voies 3–7a (secteurs 1 & 2). Idéal débutants."),
+                notes = "20 m, 14 voies 3-7a (secteurs 1 & 2). Idéal débutants."),
             SubSector("imperatrice-arbre-foudroye", "Arbre Foudroyé", NW, FAST_RESERVED,
-                notes = "8 m, 4 voies 4–6c. Accès par le sentier contournant l'Impératrice côté sud. Vue sur la rade de Brest."),
+                notes = "8 m, 4 voies 4-6c. Accès par le sentier contournant l'Impératrice côté sud. Vue sur la rade de Brest."),
             SubSector("imperatrice-le-fennec", "Le Fennec", NE, FAST_RESERVED,
-                notes = "12 m, 5 voies 6a–7a+. Dalle en léger dévers. Orientation NNE dans le topo → NE."),
+                notes = "12 m, 5 voies 6a-7a+. Dalle en léger dévers. Orientation NNE dans le topo → NE."),
         ),
     ),
 )

@@ -10,7 +10,7 @@ import com.almostblue.R
 
 /**
  * Implémentation NotificationManager du canal `weather-alerts` — remplace notifee.
- * Canal, importance et textes identiques à la v1.3.
+ * Canal et importance identiques à la v1.3 ; textes au tutoiement.
  */
 
 const val CHANNEL_ID = "weather-alerts"
@@ -26,7 +26,7 @@ fun initNotificationChannel(context: Context) {
         NotificationManager.IMPORTANCE_HIGH,
     ).apply {
         description =
-            "Notifie quand les conditions de grimpe sont favorables sur vos secteurs favoris."
+            "Notifie quand les conditions de grimpe sont favorables sur tes secteurs favoris."
     }
     context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
 }

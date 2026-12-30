@@ -288,7 +288,7 @@ class WeatherNotifierTest {
         val call = h.notifier.displayed[0]
         assertTrue(call.body.startsWith("La face Nord est sèche"))
         // Recommande le sous-secteur SLOW, pas le FAST de la même face
-        assertTrue(call.body.contains("Allez sur Grande Face Nord"))
+        assertTrue(call.body.contains("Tu peux aller sur Grande Face Nord"))
     }
 
     @Test
@@ -531,7 +531,7 @@ class WeatherNotifierTest {
     @Test
     fun `digest - ne notifie pas si lastDigestSummary identique au contenu actuel`() = runTest {
         val h = Harness(this).apply { setupDefaults() }
-        h.notificationRepo.setLastDigestSummary("Falaise de Buoux — Face Sud : aucune fenêtre cette semaine")
+        h.notificationRepo.setLastDigestSummary("Falaise de Buoux · Face Sud : aucune fenêtre cette semaine")
         h.build().sendDailyDigest()
         assertTrue(h.notifier.displayed.isEmpty())
     }
@@ -577,7 +577,7 @@ class WeatherNotifierTest {
     @Test
     fun `digest - force=true bypasse lastDigestSummary et lastDigestDate`() = runTest {
         val h = Harness(this).apply { setupDefaults() }
-        h.notificationRepo.setLastDigestSummary("Falaise de Buoux — Face Sud : aucune fenêtre cette semaine")
+        h.notificationRepo.setLastDigestSummary("Falaise de Buoux · Face Sud : aucune fenêtre cette semaine")
         h.notificationRepo.setLastDigestDate("2026-12-15")
         h.build().sendDailyDigest(force = true)
         assertEquals(1, h.notifier.displayed.size)
@@ -626,7 +626,7 @@ class WeatherNotifierTest {
         val h = Harness(this).apply { setupDefaults() }
         h.build().sendDailyDigest()
         assertEquals(
-            "Falaise de Buoux — Face Sud : aucune fenêtre cette semaine",
+            "Falaise de Buoux · Face Sud : aucune fenêtre cette semaine",
             h.notificationRepo.lastDigestSummary.first(),
         )
     }

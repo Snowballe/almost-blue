@@ -1,5 +1,6 @@
 package com.almostblue.notifications
 
+import android.Manifest
 import android.app.AlarmManager
 import android.content.ComponentName
 import android.content.Context
@@ -9,6 +10,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import java.util.Locale
 
 /**
@@ -19,6 +22,7 @@ import java.util.Locale
  * Tirer une notification à l'heure exacte même app fermée exige :
  *  - exemption d'optimisation batterie (Doze),
  *  - permission d'alarme exacte (Android 12+).
+ * Et avant tout, que l'app ait le droit de notifier ([ReliabilityStatus.notificationsAllowed]).
  */
 data class ReliabilityStatus(
     /** true = optimisation batterie ACTIVE pour l'app (mauvais : tir différé en Doze). */
@@ -27,6 +31,12 @@ data class ReliabilityStatus(
     val exactAlarmAllowed: Boolean,
     /** true = un gestionnaire de démarrage OEM est présent et doit être réglé. */
     val needsPowerManager: Boolean,
+    /**
+     * true = l'app peut afficher des notifications (bon) : notifications de l'app
+     * activées et, en Android 13+, permission POST_NOTIFICATIONS accordée.
+     * Non pris en compte par [isReliabilityOk], qui ne juge que l'heure de tir.
+     */
+    val notificationsAllowed: Boolean,
 )
 
 fun getReliabilityStatus(context: Context): ReliabilityStatus {
@@ -37,8 +47,22 @@ fun getReliabilityStatus(context: Context): ReliabilityStatus {
         exactAlarmAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
             alarmManager.canScheduleExactAlarms(),
         needsPowerManager = findPowerManagerIntent(context) != null,
+        notificationsAllowed = areNotificationsAllowed(
+            sdkInt = Build.VERSION.SDK_INT,
+            appNotificationsEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled(),
+            postPermissionGranted = ContextCompat.checkSelfPermission(
+                context, Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED,
+        ),
     )
 }
+
+/**
+ * Règle de [ReliabilityStatus.notificationsAllowed], pure pour les tests. La permission
+ * POST_NOTIFICATIONS n'existe qu'à partir d'Android 13 (API 33) : ignorée avant.
+ */
+fun areNotificationsAllowed(sdkInt: Int, appNotificationsEnabled: Boolean, postPermissionGranted: Boolean): Boolean =
+    appNotificationsEnabled && (sdkInt < Build.VERSION_CODES.TIRAMISU || postPermissionGranted)
 
 /** true si la livraison à l'heure pile est fiable (rien à régler de bloquant). */
 fun isReliabilityOk(status: ReliabilityStatus): Boolean =
@@ -64,6 +88,28 @@ fun openAlarmPermissionSettings(context: Context) {
         Uri.parse("package:${context.packageName}"),
     ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     context.startActivity(intent)
+}
+
+/**
+ * Action de l'écran système des notifications de l'app : écran dédié depuis Android 8
+ * (API 26), sinon la fiche de l'app, qui contient l'interrupteur des notifications.
+ */
+fun appNotificationSettingsAction(sdkInt: Int): String =
+    if (sdkInt >= Build.VERSION_CODES.O) {
+        Settings.ACTION_APP_NOTIFICATION_SETTINGS
+    } else {
+        Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+    }
+
+/** Ouvre l'écran système des notifications de l'app (cible de « Autoriser les notifications »). */
+fun openAppNotificationSettings(context: Context) {
+    val action = appNotificationSettingsAction(Build.VERSION.SDK_INT)
+    val intent = if (action == Settings.ACTION_APP_NOTIFICATION_SETTINGS) {
+        Intent(action).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+    } else {
+        Intent(action, Uri.parse("package:${context.packageName}"))
+    }
+    runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
 /** Ouvre le gestionnaire de démarrage OEM s'il a été détecté. */

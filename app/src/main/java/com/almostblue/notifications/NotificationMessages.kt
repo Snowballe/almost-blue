@@ -17,7 +17,7 @@ import java.util.Locale
 
 /**
  * Construction des messages de notification — port 1:1 de la partie pure de
- * spec/src/services/notificationService.ts. Les textes FR sont la spec.
+ * spec/src/services/notificationService.ts. Textes FR au tutoiement.
  */
 
 /** Signature de getSubSectorSummary, injectable dans les tests (équivalent du mock Jest). */
@@ -50,11 +50,11 @@ fun buildNotificationBody(
     val subName = goodOrientations[0].subSectorName
 
     if (faces.size == 1) {
-        return "La face ${faces[0]} est sèche. Allez sur $subName."
+        return "La face ${faces[0]} est sèche. Tu peux aller sur $subName."
     }
 
     val facesStr = faces.dropLast(1).joinToString(", ") + " et " + faces.last()
-    return "Les faces $facesStr sont sèches. Allez sur $subName."
+    return "Les faces $facesStr sont sèches. Tu peux aller sur $subName."
 }
 
 fun getEarliestWindow(windows: List<GoodWindow?>): GoodWindow? {
@@ -168,13 +168,13 @@ fun buildDigestLines(
         val distinctOrientations = faces.mapTo(HashSet()) { it.first }.size
         if (distinctOrientations >= 2 && summaries.all { it.score == WeatherScore.GOOD }) {
             val timing = formatEnsembleTiming(getEarliestWindow(summaries.map { it.nextGoodWindow }), today)
-            lines.add("${sector.name} — grimpable dans son ensemble${if (timing != null) " ($timing)" else ""}")
+            lines.add("${sector.name} · grimpable dans son ensemble${if (timing != null) " ($timing)" else ""}")
             continue
         }
 
         val faceLabel = bestOrientation.frenchName
         val status = formatNextWindow(bestWindow, today)
-        lines.add("${sector.name} — Face $faceLabel : $status")
+        lines.add("${sector.name} · Face $faceLabel : $status")
     }
 
     return lines
