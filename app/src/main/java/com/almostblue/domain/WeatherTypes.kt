@@ -4,8 +4,14 @@ package com.almostblue.domain
 
 enum class Orientation { N, NE, E, SE, S, SW, W, NW }
 
-/** fast = granite/grès (sèche en quelques heures) ; slow = calcaire/conglomérat (peut suinter 24h+). */
-enum class RockType { FAST, SLOW }
+/**
+ * Classe de séchage de la roche (même découpage que `CragWeather::RockClass` d'Oblyk).
+ * - FAST : granite, quartzite… — sèche en quelques heures (fenêtre 6h, malus doux).
+ * - FAST_RESERVED : grès, schiste, basalte… — sèche comme FAST mais reste fragile ou
+ *   glissant humide : malus de réserve supplémentaire après toute pluie des 24h.
+ * - SLOW : calcaire, conglomérat… — peut suinter 24h+ (fenêtre 24h, malus sévère).
+ */
+enum class RockType { FAST, FAST_RESERVED, SLOW }
 
 enum class WeatherScore { GOOD, OK, BAD }
 

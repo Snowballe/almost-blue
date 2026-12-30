@@ -28,8 +28,13 @@ private const val MAX_PRECIP = 0.5
  * Tous les poids du modèle de score. Modifiez ces valeurs pour recalibrer
  * le score sans toucher à la logique.
  *
- * Échelle : [0, 10]. BASE = 6 (conditions neutres, avant bonus/malus).
+ * Échelle : [0, 10]. BASE = 6 (point de départ, avant bonus/malus).
  * Seuils : score >= THRESHOLD_GOOD → GOOD, >= THRESHOLD_OK → OK, sinon BAD.
+ *
+ * Les scores sont bimodaux : un créneau propre (aucun malus, roche sèche)
+ * reçoit DRY_STREAK_BONUS et vaut au moins 8.0 ; tout autre créneau plafonne
+ * vers 6.5. THRESHOLD_GOOD = 7.0 sépare les deux : seul un créneau propre
+ * est GOOD (bruine légère et roche encore mouillée sous vent séchant restent OK).
  */
 object ScoreWeights {
     const val BASE = 6.0
@@ -48,6 +53,14 @@ object ScoreWeights {
     // le calcaire/conglomérat (slow), souvent friable, reste humide → pénalité sévère.
     const val RECENT_RAIN_PER_MM_FAST = -0.5
     const val RECENT_RAIN_PER_MM_SLOW = -1.5
+
+    // Réserve « bien attendre que ce soit sec » pour la roche FAST_RESERVED
+    // (grès, schiste, basalte… fragile ou glissante humide) : appliquée dès qu'il
+    // a plu dans les 24h, en plus du malus FAST. Volontairement faible (même ordre
+    // que WMO_CLEAR_BONUS) et hors gating « propre » : elle classe ces parois sous
+    // un granite après la pluie sans transformer une journée sèche en mauvaise.
+    // Même valeur que `ScoreWeights::FAST_RESERVED_PENALTY` d'Oblyk.
+    const val FAST_RESERVED_PENALTY = -0.5
 
     // Multiplicateur d'exposition au vent sur la pluie récente
     // 0 = vent de face fort → séchage actif → pas de malus pluie
@@ -86,7 +99,7 @@ object ScoreWeights {
     const val WMO_HEAVY_RAIN_PENALTY = -3.0 // pluie forte / averses fortes
 
     // Seuils de dérivation WeatherScore
-    const val THRESHOLD_GOOD = 6.0
+    const val THRESHOLD_GOOD = 7.0
     const val THRESHOLD_OK = 4.0
 }
 
@@ -186,11 +199,12 @@ private fun scoreSlotNumeric(
     }
 
     // 5. Pluie récente × exposition au vent — fenêtre et sévérité selon le type de roche
-    val recentRainMm = if (rockType == RockType.FAST) slot.recentRainMm6h else slot.recentRainMm24h
-    val recentRainCoef = if (rockType == RockType.FAST) {
-        ScoreWeights.RECENT_RAIN_PER_MM_FAST
-    } else {
+    // (FAST_RESERVED sèche comme FAST : fenêtre 6h, coefficient doux).
+    val recentRainMm = if (rockType == RockType.SLOW) slot.recentRainMm24h else slot.recentRainMm6h
+    val recentRainCoef = if (rockType == RockType.SLOW) {
         ScoreWeights.RECENT_RAIN_PER_MM_SLOW
+    } else {
+        ScoreWeights.RECENT_RAIN_PER_MM_FAST
     }
     if (recentRainMm > 0) {
         val exposureMultiplier = when (getWindExposure(slot.windDirection, orientation)) {
@@ -212,9 +226,17 @@ private fun scoreSlotNumeric(
         score += ScoreWeights.WIND_DRYING_BONUS
     }
 
-    // 6. Bonus « conditions excellentes » — uniquement si aucun malus n'a été
+    // 6. Roche fragile ou glissante humide : réserve après toute pluie des 24h,
+    // indépendante du vent. Ne touche pas au gating « propre » ci-dessous, qui
+    // reste sur la fenêtre 6h : une pluie d'il y a 7–24h coûte la réserve mais
+    // laisse les bonus d'excellence (comportement d'Oblyk).
+    if (rockType == RockType.FAST_RESERVED && slot.recentRainMm24h > 0) {
+        score += ScoreWeights.FAST_RESERVED_PENALTY
+    }
+
+    // 7. Bonus « conditions excellentes » — uniquement si aucun malus n'a été
     // déclenché et que la roche est sèche : c'est ce qui distingue le haut de
-    // l'échelle (8–10) d'un simple créneau sans problème (~6.5).
+    // l'échelle (≥ 8) d'un créneau non propre (≤ ~6.5).
     val clean = slot.precipitation == 0.0 &&
         slot.weatherCode !in WMO_CODES_BAD &&
         slot.precipProbability < ScoreWeights.PRECIP_PROB_WARN_THRESHOLD &&

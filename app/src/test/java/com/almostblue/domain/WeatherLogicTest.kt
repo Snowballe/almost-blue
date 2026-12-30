@@ -266,10 +266,10 @@ class GetSubSectorSummaryTest {
     @Test
     fun `numericScore reflete le meilleur slot de la fenetre`() {
         val slots = listOf(
-            makeSlot("2026-06-16", 14),                       // conditions neutres → numericScore ~6.5
+            makeSlot("2026-06-16", 14),                       // créneau propre neutre → 10.0
             makeSlot("2026-06-16", 15, precipitation = 1.0),  // mauvais
         )
-        assertTrue(summarize(makeForecast(slots), Orientation.S).numericScore >= 6.0)
+        assertEquals(10.0, summarize(makeForecast(slots), Orientation.S).numericScore, 1e-9)
     }
 
     @Test
@@ -448,22 +448,28 @@ class GetSubSectorSummaryTest {
     // ── Pluie récente × exposition au vent ──────────────────────────────────────
 
     @Test
-    fun `pluie recente + vent de face fort - sechage actif - good`() {
+    fun `pluie recente + vent de face fort - malus annule mais roche pas encore seche - ok`() {
         // Face S (wallDeg = 180°), vent venant du Sud (windDir = 180°)
         // diff = 0 ≤ 60 → exposed, windspeed = 20 ≥ 15 → EXPOSURE_EXPOSED_STRONG = 0
+        // Malus pluie annulé, mais créneau pas propre : 6 + 0.5 = 6.5 < THRESHOLD_GOOD
         val slots = listOf(
             makeSlot("2026-06-16", 14, recentRainMm6h = 2.0, windDirection = 180.0, windspeed = 20.0),
         )
-        assertEquals(WeatherScore.GOOD, summarize(makeForecast(slots), Orientation.S, RockType.FAST).score)
+        val summary = summarize(makeForecast(slots), Orientation.S, RockType.FAST)
+        assertEquals(6.5, summary.numericScore, 1e-9)
+        assertEquals(WeatherScore.OK, summary.score)
     }
 
     @Test
-    fun `pluie recente legere + roche rapide - seche assez - good`() {
-        // Coef fast doux (−0.5/mm) : 2 mm avec un léger vent de face → reste good.
+    fun `pluie recente legere + roche rapide - malus doux, ok sans etre good`() {
+        // Coef fast doux (−0.5/mm) × exposed weak (0.5) : 6 + 0.5 − 0.5 = 6.0 → OK, pas BAD ;
+        // GOOD attend une roche sèche sur la fenêtre 6h.
         val slots = listOf(
             makeSlot("2026-06-16", 14, recentRainMm6h = 2.0, windDirection = 180.0, windspeed = 10.0),
         )
-        assertEquals(WeatherScore.GOOD, summarize(makeForecast(slots), Orientation.S, RockType.FAST).score)
+        val summary = summarize(makeForecast(slots), Orientation.S, RockType.FAST)
+        assertEquals(6.0, summary.numericScore, 1e-9)
+        assertEquals(WeatherScore.OK, summary.score)
     }
 
     @Test
@@ -572,6 +578,70 @@ class GetSubSectorSummaryTest {
         val summaryS = summarize(makeForecast(slots), Orientation.S)
         assertEquals(10.0, summaryN.numericScore, 1e-9)
         assertEquals(8.5, summaryS.numericScore, 1e-9)
+    }
+
+    // ── Roche FAST_RESERVED (grès, schiste… : sèche vite, fragile humide) ───────
+    // Face S à 15°C, ciel clair : créneau propre neutre = 6 + 0.5 + 2 + 1.5 = 10.0
+
+    private fun reservedVsFast(slot: WeatherSlot): Pair<Double, Double> {
+        val f = makeForecast(listOf(slot))
+        return summarize(f, Orientation.S, RockType.FAST_RESERVED).numericScore to
+            summarize(f, Orientation.S, RockType.FAST).numericScore
+    }
+
+    @Test
+    fun `reserved - aucune pluie sur 24h - identique a fast`() {
+        val (reserved, fast) = reservedVsFast(makeSlot("2026-06-16", 14))
+        assertEquals(10.0, reserved, 1e-9)
+        assertEquals(fast, reserved, 1e-9)
+    }
+
+    @Test
+    fun `reserved - pluie d'il y a 7 a 24h - reserve sans perdre les bonus d'excellence`() {
+        // Fenêtre 6h sèche → créneau propre (bonus conservés) ; réserve −0.5 sur la pluie 24h.
+        val slot = makeSlot("2026-06-16", 14, recentRainMm24h = 5.0)
+        val (reserved, fast) = reservedVsFast(slot)
+        assertEquals(9.5, reserved, 1e-9)
+        assertEquals(10.0, fast, 1e-9)
+        assertEquals(
+            WeatherScore.GOOD,
+            summarize(makeForecast(listOf(slot)), Orientation.S, RockType.FAST_RESERVED).score,
+        )
+        // Contraste SLOW : même pluie sur sa fenêtre 24h → 6 + 0.5 − 7.5 → 0 (clamp)
+        assertEquals(
+            WeatherScore.BAD,
+            summarize(makeForecast(listOf(slot)), Orientation.S, RockType.SLOW).score,
+        )
+    }
+
+    @Test
+    fun `reserved - pluie dans les 6h - malus fast plus reserve`() {
+        // Vent du N sur face S → sheltered ×1 : fast 6 + 0.5 − 1.0 = 5.5 ; reserved 5.0
+        val (reserved, fast) = reservedVsFast(
+            makeSlot("2026-06-16", 14, recentRainMm6h = 2.0, recentRainMm24h = 2.0),
+        )
+        assertEquals(5.5, fast, 1e-9)
+        assertEquals(5.0, reserved, 1e-9)
+    }
+
+    @Test
+    fun `reserved - vent de face fort annule le malus fast mais pas la reserve`() {
+        // exposed strong ×0 : fast 6.5 ; la réserve ne dépend pas du vent → 6.0
+        val (reserved, fast) = reservedVsFast(
+            makeSlot("2026-06-16", 14, recentRainMm6h = 2.0, recentRainMm24h = 2.0, windDirection = 180.0, windspeed = 20.0),
+        )
+        assertEquals(6.5, fast, 1e-9)
+        assertEquals(6.0, reserved, 1e-9)
+    }
+
+    @Test
+    fun `reserved - bonus vent sechant conserve si fenetre 6h seche`() {
+        // 20°C hors bande S [3, 16] : 6 + 0.5 + 1 (vent séchant) + 2 = 9.5 ; reserved −0.5 = 9.0
+        val (reserved, fast) = reservedVsFast(
+            makeSlot("2026-06-16", 14, temperature = 20.0, recentRainMm24h = 1.0, windDirection = 180.0, windspeed = 20.0),
+        )
+        assertEquals(9.5, fast, 1e-9)
+        assertEquals(9.0, reserved, 1e-9)
     }
 
     // ── TEST DE RÉGRESSION : timezone ───────────────────────────────────────────
