@@ -54,7 +54,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.almostblue.AppGraph
 import com.almostblue.BuildConfig
 import com.almostblue.data.Sector
+import com.almostblue.domain.GeoBounds
 import com.almostblue.domain.SubSectorSummary
+import com.almostblue.domain.boundsOf
+import com.almostblue.domain.shouldReframe
 import com.almostblue.domain.getSubSectorSummary
 import com.almostblue.domain.label
 import com.almostblue.ui.components.FavoriteButton
@@ -72,6 +75,8 @@ import kotlinx.coroutines.supervisorScope
 import okhttp3.OkHttpClient
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
@@ -98,6 +103,14 @@ private const val MAP_DESCRIPTION =
     "Carte des secteurs d'escalade. Chaque pin est un secteur, coloré selon les conditions : " +
         "tu peux toucher un pin pour voir ses sous-secteurs."
 private val FRANCE_CENTER = LatLng(46.5, 2.3)
+
+/** Marges du cadrage automatique : en haut, place pour la légende et le bandeau hors ligne. */
+private val FRAME_PADDING_SIDE = 48.dp
+private val FRAME_PADDING_TOP = 140.dp
+private val FRAME_PADDING_BOTTOM = 48.dp
+
+/** Zoom d'un cadrage sur un seul secteur, et zoom maximal d'un cadrage sur plusieurs secteurs proches. */
+private const val FRAME_MAX_ZOOM = 11.0
 
 /** Style raster OSM sans clé — équivalent de l'OSM_STYLE de MapScreen.tsx. */
 private const val OSM_STYLE_JSON = """
@@ -140,6 +153,11 @@ fun MapScreen(onOpenSector: (String) -> Unit) {
     var pinColors by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var circles by remember { mutableStateOf<Map<String, Circle>>(emptyMap()) }
     var circleManager by remember { mutableStateOf<CircleManager?>(null) }
+    var mapRef by remember { mutableStateOf<MapLibreMap?>(null) }
+    /** Boîte du dernier cadrage automatique ; null tant qu'aucun cadrage n'a eu lieu. */
+    var lastFramed by remember { mutableStateOf<GeoBounds?>(null) }
+    /** Passe à true au premier geste de l'utilisateur : plus aucun recadrage automatique ensuite. */
+    var userMoved by remember { mutableStateOf(false) }
     val sectors by graph.catalog.all.collectAsState(initial = emptyList())
     val currentSectors by rememberUpdatedState(sectors)
 
@@ -184,6 +202,21 @@ fun MapScreen(onOpenSector: (String) -> Unit) {
                 }
             }.awaitAll().filterNotNull().toMap()
         }
+    }
+
+    // Cadrage sur les secteurs du catalogue : au premier chargement, puis quand la
+    // liste change de façon notable (shouldReframe), jamais après un geste.
+    val framePadding = with(density) {
+        intArrayOf(FRAME_PADDING_SIDE.roundToPx(), FRAME_PADDING_TOP.roundToPx(), FRAME_PADDING_SIDE.roundToPx(), FRAME_PADDING_BOTTOM.roundToPx())
+    }
+    LaunchedEffect(sectors, mapRef) {
+        val map = mapRef ?: return@LaunchedEffect
+        val bounds = boundsOf(sectors.map { it.latitude to it.longitude })
+        if (!shouldReframe(lastFramed, bounds, userMoved) || bounds == null) return@LaunchedEffect
+        val firstFrame = lastFramed == null
+        lastFramed = bounds
+        // mapRef n'est posé qu'une fois le style chargé : la vue a déjà sa taille.
+        frameCamera(map, bounds, framePadding, animate = !firstFrame)
     }
 
     val accentRgba = ColorUtils.colorToRgbaString(colors.accent.toArgb())
@@ -265,8 +298,12 @@ fun MapScreen(onOpenSector: (String) -> Unit) {
                             .target(FRANCE_CENTER)
                             .zoom(5.0)
                             .build()
+                        map.addOnCameraMoveStartedListener { reason ->
+                            if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) userMoved = true
+                        }
                         map.setStyle(Style.Builder().fromJson(OSM_STYLE_JSON)) { style ->
                             circleManager = CircleManager(this, map, style)
+                            mapRef = map
                             map.addOnMapClickListener { point ->
                                 val hit = nearestSector(map, point, currentSectors, tapRadiusPx)
                                 hit?.let(currentOpenSheet)
@@ -325,6 +362,41 @@ fun MapScreen(onOpenSector: (String) -> Unit) {
                     },
                 )
             }
+        }
+    }
+}
+
+/**
+ * Cadre [bounds] avec [padding] (gauche, haut, droite, bas, en px). Un seul secteur, ou des
+ * secteurs très proches : zoom limité à [FRAME_MAX_ZOOM] pour garder le contexte.
+ */
+private fun frameCamera(map: MapLibreMap, bounds: GeoBounds, padding: IntArray, animate: Boolean) {
+    val update = if (bounds.latSpan < 1e-4 && bounds.lonSpan < 1e-4) {
+        CameraUpdateFactory.newLatLngZoom(LatLng(bounds.south, bounds.west), FRAME_MAX_ZOOM)
+    } else {
+        val latLngBounds = LatLngBounds.Builder()
+            .include(LatLng(bounds.south, bounds.west))
+            .include(LatLng(bounds.north, bounds.east))
+            .build()
+        CameraUpdateFactory.newLatLngBounds(latLngBounds, padding[0], padding[1], padding[2], padding[3])
+    }
+    val capZoom = {
+        if (map.cameraPosition.zoom > FRAME_MAX_ZOOM) map.moveCamera(CameraUpdateFactory.zoomTo(FRAME_MAX_ZOOM))
+    }
+    // runCatching : newLatLngBounds lève si la vue n'a pas encore de taille.
+    runCatching {
+        if (animate) {
+            map.animateCamera(
+                update,
+                600,
+                object : MapLibreMap.CancelableCallback {
+                    override fun onFinish() = capZoom()
+                    override fun onCancel() = Unit
+                },
+            )
+        } else {
+            map.moveCamera(update)
+            capZoom()
         }
     }
 }

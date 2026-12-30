@@ -1,8 +1,10 @@
 package com.almostblue.domain
 
+import com.almostblue.data.OpenMeteoDaily
 import com.almostblue.data.OpenMeteoHourly
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 /**
  * Logique météo — modèle additif pondéré, hérité du port 1:1 de la v1.3 RN
@@ -101,6 +103,49 @@ object ScoreWeights {
     // Seuils de dérivation WeatherScore
     const val THRESHOLD_GOOD = 7.0
     const val THRESHOLD_OK = 4.0
+}
+
+// ─── Créneaux de jour ─────────────────────────────────────────────────────────
+
+/**
+ * Règle des créneaux « de jour ». Le créneau horaire h couvre [h, h+1[. Il compte
+ * s'il a au moins [MIN_DAYLIGHT_MINUTES_PER_SLOT] minutes entre le lever et le coucher
+ * du soleil, autrement dit si son milieu est de jour. Le crépuscule civil (environ
+ * 35 min en France) éclaire le reste de l'heure : un créneau gardé a toujours de la
+ * lumière, et on ne perd pas l'heure du lever en hiver (lever à 9h05 à Brest : le
+ * créneau de 9h compte). Sans lever ni coucher pour ce jour : repli sur 7h-20h.
+ */
+object DaylightRules {
+    const val MIN_DAYLIGHT_MINUTES_PER_SLOT = 30
+    const val FALLBACK_FIRST_HOUR = 7
+    const val FALLBACK_LAST_HOUR = 20
+}
+
+/** Minutes de jour dans le créneau [hour, hour+1[ ; null sans lever ni coucher connus. */
+internal fun daylightMinutesInSlot(hour: Int, daylight: Daylight?): Int? {
+    daylight ?: return null
+    val overlap = minOf((hour + 1) * 60, daylight.sunsetMinutes) - maxOf(hour * 60, daylight.sunriseMinutes)
+    return overlap.coerceAtLeast(0)
+}
+
+fun isDaylightSlot(slot: WeatherSlot, forecast: WeatherForecast): Boolean {
+    val minutes = daylightMinutesInSlot(slot.hour, forecast.daylight[slot.date])
+        ?: return slot.hour in DaylightRules.FALLBACK_FIRST_HOUR..DaylightRules.FALLBACK_LAST_HOUR
+    return minutes >= DaylightRules.MIN_DAYLIGHT_MINUTES_PER_SLOT
+}
+
+/** « 2026-12-30T08:06 » → 486 ; null si absent ou illisible. */
+private fun localMinutesOfDay(iso: String?): Int? =
+    runCatching { LocalDateTime.parse(iso).toLocalTime().let { it.hour * 60 + it.minute } }.getOrNull()
+
+/** Jours dont lever et coucher sont lisibles et ordonnés ; les autres retombent sur 7h-20h. */
+internal fun buildDaylight(daily: OpenMeteoDaily?): Map<String, Daylight> {
+    daily ?: return emptyMap()
+    return daily.time.mapIndexedNotNull { i, date ->
+        val rise = localMinutesOfDay(daily.sunrise.getOrNull(i)) ?: return@mapIndexedNotNull null
+        val set = localMinutesOfDay(daily.sunset.getOrNull(i)) ?: return@mapIndexedNotNull null
+        if (set <= rise) null else date to Daylight(rise, set)
+    }.toMap()
 }
 
 // ─── Codes WMO par catégorie ──────────────────────────────────────────────────
@@ -354,7 +399,12 @@ fun buildForecast(hourly: OpenMeteoHourly): WeatherForecast {
         slot.copy(numericScore = numericScore, score = numericToWeatherScore(numericScore))
     }
 
-    return WeatherForecast(slots = slots, source = "open-meteo", fetchedAt = Instant.now().toString())
+    return WeatherForecast(
+        slots = slots,
+        source = "open-meteo",
+        fetchedAt = Instant.now().toString(),
+        daylight = buildDaylight(hourly.daily),
+    )
 }
 
 // ─── Utilitaire timezone ──────────────────────────────────────────────────────
@@ -370,8 +420,9 @@ private fun parisLocalToUTC(dateStr: String, hour: Int): Long =
 // ─── Résumé par sous-secteur ──────────────────────────────────────────────────
 
 /**
- * Calcule le meilleur score d'un sous-secteur sur les prochaines heures de
- * jour (7h–20h), avec correctif d'orientation et de type de roche.
+ * Calcule le meilleur score d'un sous-secteur sur les prochains créneaux de
+ * jour ([isDaylightSlot] : entre lever et coucher du soleil, repli 7h-20h), avec
+ * correctif d'orientation et de type de roche.
  *
  * Retourne aussi la première fenêtre de créneaux "good" consécutifs.
  * [nowMs] n'est paramétrable que pour les tests (équivalent des fake timers Jest).
@@ -386,7 +437,7 @@ fun getSubSectorSummary(
     val cutoff = nowMs + horizonHours * 3_600_000L
 
     val relevant = forecast.slots.filter { slot ->
-        if (slot.hour < 7 || slot.hour > 20) return@filter false
+        if (!isDaylightSlot(slot, forecast)) return@filter false
         val ts = parisLocalToUTC(slot.date, slot.hour)
         ts > nowMs && ts < cutoff
     }
@@ -403,8 +454,8 @@ fun getSubSectorSummary(
     }
 
     // Première fenêtre de créneaux "good" consécutifs.
-    // La liste ne contient que les heures de jour : le créneau de 20h et celui
-    // de 7h du lendemain y sont adjacents. Une fenêtre ne doit pas enjamber
+    // La liste ne contient que les heures de jour : le dernier créneau du soir et
+    // le premier du lendemain y sont adjacents. Une fenêtre ne doit pas enjamber
     // cette coupure → on exige la vraie contiguïté temporelle (même date,
     // heure suivante) pour la prolonger.
     var nextGoodWindow: GoodWindow? = null

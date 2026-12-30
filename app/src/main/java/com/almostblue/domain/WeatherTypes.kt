@@ -53,4 +53,9 @@ data class WeatherForecast(
     val slots: List<WeatherSlot>,
     val source: String = "open-meteo",
     val fetchedAt: String,
+    /** Date ISO (« 2026-12-30 ») → lever et coucher du soleil ; jour absent → repli 7h-20h. */
+    val daylight: Map<String, Daylight> = emptyMap(),
 )
+
+/** Lever et coucher du soleil, en minutes depuis minuit, heure locale du site (fuseau de la requête). */
+data class Daylight(val sunriseMinutes: Int, val sunsetMinutes: Int)

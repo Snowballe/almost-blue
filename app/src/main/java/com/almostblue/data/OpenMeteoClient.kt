@@ -29,7 +29,17 @@ private const val CACHE_TTL_MS = 60L * 60 * 1000 // 1h
 // ── Parsing de la réponse ─────────────────────────────────────────────────────
 
 @Serializable
-private data class OpenMeteoResponse(val hourly: OpenMeteoHourlyDto? = null)
+private data class OpenMeteoResponse(
+    val hourly: OpenMeteoHourlyDto? = null,
+    val daily: OpenMeteoDailyDto? = null,
+)
+
+@Serializable
+private data class OpenMeteoDailyDto(
+    val time: List<String>? = null,
+    val sunrise: List<String?>? = null,
+    val sunset: List<String?>? = null,
+)
 
 /** DTO tout-nullable : la validation (hourly.time présent) reste applicative, comme en TS. */
 @Serializable
@@ -47,7 +57,8 @@ private val json = Json { ignoreUnknownKeys = true }
 
 /** Valide que la réponse contient bien le champ attendu, puis la normalise. */
 fun parseOpenMeteoResponse(body: String): OpenMeteoHourly {
-    val hourly = json.decodeFromString<OpenMeteoResponse>(body).hourly
+    val response = json.decodeFromString<OpenMeteoResponse>(body)
+    val hourly = response.hourly
     val time = hourly?.time
         ?: throw IOException("Open-Meteo : réponse invalide (champ hourly.time absent)")
     return OpenMeteoHourly(
@@ -58,6 +69,14 @@ fun parseOpenMeteoResponse(body: String): OpenMeteoHourly {
         precipitation = hourly.precipitation ?: emptyList(),
         precipitationProbability = hourly.precipitationProbability,
         weathercode = hourly.weathercode ?: emptyList(),
+        // Bloc daily facultatif : absent ou incomplet → repli 7h-20h dans getSubSectorSummary.
+        daily = response.daily?.time?.let { days ->
+            OpenMeteoDaily(
+                time = days,
+                sunrise = response.daily.sunrise ?: emptyList(),
+                sunset = response.daily.sunset ?: emptyList(),
+            )
+        },
     )
 }
 
@@ -84,6 +103,7 @@ suspend fun fetchForecastHttp(
             "hourly",
             "temperature_2m,windspeed_10m,winddirection_10m,precipitation,precipitation_probability,weathercode",
         )
+        .addQueryParameter("daily", "sunrise,sunset")
         .addQueryParameter("forecast_days", "3")
         .addQueryParameter("past_days", "2")
         .addQueryParameter("timezone", "Europe/Paris")

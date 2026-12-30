@@ -13,4 +13,16 @@ data class OpenMeteoHourly(
     val precipitation: List<Double>,
     val precipitationProbability: List<Double>? = null,
     val weathercode: List<Int>,
+    /** Lever et coucher du soleil par jour ; null si l'API ne les renvoie pas. */
+    val daily: OpenMeteoDaily? = null,
+)
+
+/**
+ * Bloc `daily` (`daily=sunrise,sunset`) : heures locales ISO sans fuseau
+ * (« 2026-12-30T08:06 »), dans le même fuseau que `hourly` (paramètre `timezone`).
+ */
+data class OpenMeteoDaily(
+    val time: List<String>,
+    val sunrise: List<String?>,
+    val sunset: List<String?>,
 )
