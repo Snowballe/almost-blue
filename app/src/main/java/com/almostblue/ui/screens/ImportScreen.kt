@@ -1,0 +1,334 @@
+package com.almostblue.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.almostblue.AppGraph
+import com.almostblue.data.camptocamp.C2cSearchHit
+import com.almostblue.data.imported.ImportedSector
+import com.almostblue.ui.components.AttributionBlock
+import com.almostblue.ui.components.settings.SectionHeader
+import com.almostblue.ui.theme.AppTheme
+import com.almostblue.ui.theme.FontSize
+import com.almostblue.ui.theme.Spacing
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+
+private sealed interface SearchState {
+    data object Idle : SearchState
+    data object Loading : SearchState
+    data class Results(val query: String, val hits: List<C2cSearchHit>) : SearchState
+    data class Error(val message: String) : SearchState
+}
+
+private sealed interface PreviewState {
+    data object Loading : PreviewState
+    data class Ready(val sector: ImportedSector) : PreviewState
+    data class Error(val message: String) : PreviewState
+}
+
+/**
+ * Import d'un site Camptocamp : recherche à la validation (jamais à la frappe),
+ * aperçu des sous-secteurs, import dans le store local. [onImported] reçoit l'ID du secteur.
+ */
+@Composable
+fun ImportScreen(onImported: (String) -> Unit) {
+    val colors = AppTheme.colors
+    val graph = AppGraph.get(LocalContext.current)
+    val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
+
+    var query by rememberSaveable { mutableStateOf("") }
+    var search by remember { mutableStateOf<SearchState>(SearchState.Idle) }
+    var previewId by rememberSaveable { mutableStateOf<Long?>(null) }
+
+    fun submit() {
+        val q = query.trim()
+        if (q.isEmpty()) return
+        focusManager.clearFocus()
+        search = SearchState.Loading
+        scope.launch {
+            search = try {
+                SearchState.Results(q, orderSearchHits(graph.camptocamp.searchSiteHits(q)))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                SearchState.Error(camptocampErrorMessage(e))
+            }
+        }
+    }
+
+    val id = previewId
+    if (id != null) {
+        BackHandler { previewId = null }
+        SitePreview(siteId = id, onBack = { previewId = null }, onImported = onImported)
+        return
+    }
+
+    Column(Modifier.fillMaxSize().background(colors.background)) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.md),
+            placeholder = { Text("Nom du site (ex. Buoux)", color = colors.textMuted) },
+            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = colors.textMuted) },
+            trailingIcon = {
+                if (query.isNotEmpty()) {
+                    IconButton(onClick = { query = "" }) {
+                        Icon(Icons.Filled.Close, contentDescription = "Effacer la recherche", tint = colors.textMuted)
+                    }
+                }
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { submit() }),
+            colors = fieldColors(),
+        )
+        Button(
+            onClick = { submit() },
+            enabled = query.isNotBlank() && search != SearchState.Loading,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = colors.accent,
+                contentColor = colors.white,
+                disabledContainerColor = colors.surfaceHigh,
+                disabledContentColor = colors.textDisabled,
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+        ) { Text("Rechercher sur Camptocamp") }
+
+        when (val s = search) {
+            SearchState.Idle -> Message("Recherche un site d'escalade par son nom, puis valide.")
+            SearchState.Loading -> Spinner()
+            is SearchState.Error -> ErrorWithRetry(s.message, onRetry = { submit() })
+            is SearchState.Results -> if (s.hits.isEmpty()) {
+                Message("Aucun site d'escalade trouvé pour « ${s.query} ».")
+            } else {
+                LazyColumn(contentPadding = PaddingValues(bottom = Spacing.xxxl)) {
+                    item { SectionHeader("Sites Camptocamp") }
+                    items(s.hits.size) { i ->
+                        val hit = s.hits[i]
+                        SiteRow(hit, onClick = { previewId = hit.summary.documentId })
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SiteRow(hit: C2cSearchHit, onClick: () -> Unit) {
+    val colors = AppTheme.colors
+    Column {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(colors.surface)
+                .clickable(onClick = onClick)
+                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+        ) {
+            Text(
+                hit.title,
+                fontSize = FontSize.md,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.textPrimary,
+            )
+            val details = listOfNotNull(hit.region, hit.summary.elevation?.let { "${it}m" })
+            if (details.isNotEmpty()) {
+                Text(
+                    details.joinToString(" · "),
+                    fontSize = FontSize.sm,
+                    color = colors.textMuted,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+            probableSectorLabel(hit)?.let {
+                Text(it, fontSize = FontSize.sm, color = colors.textMuted, modifier = Modifier.padding(top = 2.dp))
+            }
+        }
+        HorizontalDivider(color = colors.border, thickness = 1.dp)
+    }
+}
+
+@Composable
+private fun SitePreview(siteId: Long, onBack: () -> Unit, onImported: (String) -> Unit) {
+    val colors = AppTheme.colors
+    val graph = AppGraph.get(LocalContext.current)
+    val scope = rememberCoroutineScope()
+    var attempt by remember { mutableIntStateOf(0) }
+    var state by remember { mutableStateOf<PreviewState>(PreviewState.Loading) }
+    var importing by remember { mutableStateOf(false) }
+    val importedIds by graph.importedSectorsRepo.sectors.collectAsState(initial = emptyList())
+
+    LaunchedEffect(siteId, attempt) {
+        state = PreviewState.Loading
+        state = try {
+            graph.camptocamp.getSector(siteId)?.let { PreviewState.Ready(it) } ?: PreviewState.Error(NO_GPS_MESSAGE)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            PreviewState.Error(camptocampErrorMessage(e))
+        }
+    }
+
+    Column(Modifier.fillMaxSize().background(colors.background)) {
+        TextButton(onClick = onBack, modifier = Modifier.padding(start = Spacing.sm)) {
+            Text("← Résultats", color = colors.textMuted)
+        }
+        when (val s = state) {
+            PreviewState.Loading -> Spinner()
+            is PreviewState.Error -> ErrorWithRetry(s.message, onRetry = { attempt++ })
+            is PreviewState.Ready -> {
+                val sector = s.sector
+                val rows = remember(sector) { previewRows(sector) }
+                val alreadyImported = importedIds.any { it.id == sector.id }
+                LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = Spacing.lg)) {
+                    item {
+                        Column(Modifier.fillMaxWidth().background(colors.surface).padding(Spacing.lg)) {
+                            Text(sector.name, fontSize = FontSize.lg, fontWeight = FontWeight.SemiBold, color = colors.textPrimary)
+                            sector.altitude?.let { Text("Altitude : ${it}m", fontSize = FontSize.sm, color = colors.textMuted) }
+                            val undefined = rows.count { it.undefined }
+                            if (undefined > 0) {
+                                Text(
+                                    "$undefined sous-secteur(s) sans orientation sur Camptocamp : à définir après " +
+                                        "l'import, ils ne comptent pas dans les alertes d'ici là.",
+                                    fontSize = FontSize.sm,
+                                    color = colors.warning,
+                                    modifier = Modifier.padding(top = Spacing.sm),
+                                )
+                            }
+                        }
+                    }
+                    item { SectionHeader("Sous-secteurs (${rows.size})") }
+                    items(rows.size) { i -> PreviewRowItem(rows[i]) }
+                    item { AttributionBlock(sector.attributions, Modifier.padding(top = Spacing.lg)) }
+                }
+                Button(
+                    onClick = {
+                        importing = true
+                        scope.launch {
+                            try {
+                                graph.importedSectorsRepo.upsert(sector)
+                                onImported(sector.id)
+                            } finally {
+                                importing = false
+                            }
+                        }
+                    },
+                    enabled = !importing,
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.white),
+                    modifier = Modifier.fillMaxWidth().padding(Spacing.lg),
+                ) { Text(if (alreadyImported) "Mettre à jour l'import" else "Importer") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviewRowItem(row: PreviewRow) {
+    val colors = AppTheme.colors
+    Column {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .background(colors.surface)
+                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(row.name, fontSize = FontSize.md, color = colors.textPrimary)
+                Text(row.rock, fontSize = FontSize.sm, color = colors.textMuted, modifier = Modifier.padding(top = 2.dp))
+            }
+            Text(
+                row.orientation,
+                fontSize = FontSize.sm,
+                fontWeight = if (row.undefined) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (row.undefined) colors.warning else colors.textMuted,
+            )
+        }
+        HorizontalDivider(color = colors.border, thickness = 1.dp)
+    }
+}
+
+@Composable
+private fun Spinner() {
+    Column(Modifier.fillMaxWidth().padding(top = Spacing.xl), horizontalAlignment = Alignment.CenterHorizontally) {
+        CircularProgressIndicator(color = AppTheme.colors.accent)
+    }
+}
+
+@Composable
+private fun Message(text: String) {
+    Text(
+        text,
+        fontSize = FontSize.md,
+        color = AppTheme.colors.textMuted,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.xxl),
+    )
+}
+
+@Composable
+private fun ErrorWithRetry(message: String, onRetry: () -> Unit) {
+    val colors = AppTheme.colors
+    Column(Modifier.fillMaxWidth().padding(Spacing.lg), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(message, fontSize = FontSize.md, color = colors.danger, textAlign = TextAlign.Center)
+        TextButton(onClick = onRetry) { Text("Réessayer", color = colors.accent) }
+    }
+}
+
+@Composable
+internal fun fieldColors() = AppTheme.colors.let { colors ->
+    OutlinedTextFieldDefaults.colors(
+        focusedTextColor = colors.textPrimary,
+        unfocusedTextColor = colors.textPrimary,
+        focusedContainerColor = colors.surface,
+        unfocusedContainerColor = colors.surface,
+        focusedBorderColor = colors.accent,
+        unfocusedBorderColor = colors.border,
+        cursorColor = colors.accent,
+    )
+}

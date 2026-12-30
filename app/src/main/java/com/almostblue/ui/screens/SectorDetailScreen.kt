@@ -30,7 +30,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.almostblue.AppGraph
 import androidx.compose.ui.platform.LocalContext
-import com.almostblue.data.SubSector
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.rememberCoroutineScope
+import com.almostblue.data.imported.OrientationStatus
+import com.almostblue.data.imported.CatalogEntry
+import kotlinx.coroutines.flow.map
+import com.almostblue.domain.Orientation
+import com.almostblue.ui.components.AttributionBlock
+import kotlinx.coroutines.launch
 import com.almostblue.domain.GoodWindow
 import com.almostblue.domain.WeatherForecast
 import com.almostblue.domain.WeatherScore
@@ -71,15 +81,30 @@ private sealed interface ForecastState {
     data class Ready(val forecast: WeatherForecast) : ForecastState
 }
 
+/** Distingue « pas encore lu » (null) de « lu, secteur absent » ([entry] null). */
+private data class LoadedEntry(val entry: CatalogEntry?)
+
 /** Une demande de chargement : [n] force la relance, [force] bypasse le TTL du cache. */
 private data class LoadRequest(val n: Int = 0, val force: Boolean = false)
 
-/** Détail d'un secteur : méta + météo 72h par sous-secteur — port de SectorDetailScreen.tsx. */
+/**
+ * Détail d'un secteur (intégré ou importé) : méta, météo 72h et correction d'orientation
+ * par sous-secteur, attribution et suppression pour un importé — port de SectorDetailScreen.tsx.
+ * [onDeleted] est appelé après la suppression d'un secteur importé.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SectorDetailScreen(sectorId: String) {
+fun SectorDetailScreen(sectorId: String, onDeleted: () -> Unit) {
     val colors = AppTheme.colors
-    val sector = remember(sectorId) { com.almostblue.data.sectors.find { it.id == sectorId } }
+    val graph = AppGraph.get(LocalContext.current)
+    val scope = rememberCoroutineScope()
+    // Entrée non résolue : les sous-secteurs « à définir » restent affichables et corrigeables.
+    val loaded by remember(sectorId) { graph.catalog.entry(sectorId).map { LoadedEntry(it) } }
+        .collectAsState(initial = null)
+    val entry = loaded ?: return // hydratation DataStore, quelques ms
+    val sector = remember(entry) { entry.entry?.let(::buildSectorDetail) }
+    var editing by remember { mutableStateOf<SubSectorRowModel?>(null) }
+    var confirmDelete by remember { mutableStateOf(false) }
 
     if (sector == null) {
         Column(Modifier.fillMaxSize().background(colors.background)) {
@@ -93,10 +118,9 @@ fun SectorDetailScreen(sectorId: String) {
         return
     }
 
-    val graph = AppGraph.get(LocalContext.current)
     var request by remember { mutableStateOf(LoadRequest()) }
     var isRefreshing by remember { mutableStateOf(false) }
-    val state by produceState<ForecastState>(ForecastState.Loading, sector.id, request) {
+    val state by produceState<ForecastState>(ForecastState.Loading, sector.latitude, sector.longitude, request) {
         // Pull-to-refresh : on garde le contenu affiché, l'indicateur suffit.
         if (!request.force) value = ForecastState.Loading
         value = try {
@@ -199,26 +223,145 @@ fun SectorDetailScreen(sectorId: String) {
                         .clickable { request = LoadRequest(n = request.n + 1) }
                         .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
                 )
-                SubSectorRows(sector.subSectors, forecast = null)
+                SubSectorRows(sector.rows, forecast = null, onEdit = { editing = it })
             }
-            is ForecastState.Ready -> SubSectorRows(sector.subSectors, s.forecast)
+            is ForecastState.Ready -> SubSectorRows(sector.rows, s.forecast, onEdit = { editing = it })
+        }
+
+        if (sector.isImported) {
+            AttributionBlock(sector.attributions, Modifier.padding(top = Spacing.xl))
+            Text(
+                "Supprimer ce secteur importé",
+                fontSize = FontSize.sm,
+                color = colors.danger,
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(top = Spacing.xl)
+                    .border(1.dp, colors.danger, RoundedCornerShape(8.dp))
+                    .clickable { confirmDelete = true }
+                    .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+            )
         }
     }
     }
-}
 
-@Composable
-private fun SubSectorRows(subSectors: List<SubSector>, forecast: WeatherForecast?) {
-    for (ss in subSectors) {
-        SubSectorRow(ss, forecast)
+    editing?.let { row ->
+        OrientationDialog(
+            row = row,
+            onPick = { o ->
+                editing = null
+                scope.launch { graph.importedSectorsRepo.setOrientation(row.id, o) }
+            },
+            onDismiss = { editing = null },
+        )
+    }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            containerColor = colors.surface,
+            titleContentColor = colors.textPrimary,
+            textContentColor = colors.textMuted,
+            title = { Text("Supprimer « ${sector.name} » ?") },
+            text = {
+                Text(
+                    "Le secteur et ses orientations corrigées seront retirés de l'appareil. " +
+                        "Tu pourras le réimporter depuis Camptocamp.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    scope.launch {
+                        graph.importedSectorsRepo.remove(sector.id)
+                        onDeleted()
+                    }
+                }) { Text("Supprimer", color = colors.danger) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) { Text("Annuler", color = colors.textMuted) }
+            },
+        )
     }
 }
 
 @Composable
-private fun SubSectorRow(subSector: SubSector, forecast: WeatherForecast?) {
+private fun SubSectorRows(rows: List<SubSectorRowModel>, forecast: WeatherForecast?, onEdit: (SubSectorRowModel) -> Unit) {
+    for (row in rows) {
+        SubSectorRow(row, forecast, onEdit)
+    }
+}
+
+/** Rose des vents 3×3 (centre vide) ; null au centre. */
+private val COMPASS: List<Orientation?> = listOf(
+    Orientation.NW, Orientation.N, Orientation.NE,
+    Orientation.W, null, Orientation.E,
+    Orientation.SW, Orientation.S, Orientation.SE,
+)
+
+@Composable
+private fun OrientationDialog(row: SubSectorRowModel, onPick: (Orientation?) -> Unit, onDismiss: () -> Unit) {
     val colors = AppTheme.colors
-    val summary = forecast?.let {
-        getSubSectorSummary(it, subSector.orientation, subSector.rockType)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.surface,
+        titleContentColor = colors.textPrimary,
+        textContentColor = colors.textMuted,
+        title = { Text("Orientation — ${row.name}") },
+        text = {
+            Column {
+                for (line in COMPASS.chunked(3)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        for (o in line) {
+                            if (o == null) {
+                                Text("", modifier = Modifier.size(64.dp, 40.dp))
+                            } else {
+                                val selected = o == row.orientation
+                                Text(
+                                    o.label,
+                                    fontSize = FontSize.md,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                    color = if (selected) colors.accent else colors.textPrimary,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier
+                                        .padding(Spacing.xs)
+                                        .border(1.dp, if (selected) colors.accent else colors.border, RoundedCornerShape(8.dp))
+                                        .clickable { onPick(o) }
+                                        .padding(vertical = Spacing.sm)
+                                        .size(56.dp, 24.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+                Text(
+                    "Source : ${orientationLabel(row.sourceOrientation)}",
+                    fontSize = FontSize.sm,
+                    color = colors.textMuted,
+                    modifier = Modifier.padding(top = Spacing.md),
+                )
+            }
+        },
+        confirmButton = {
+            resetToSourceLabel(row)?.let { label ->
+                TextButton(onClick = { onPick(null) }) { Text(label, color = colors.accent) }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Annuler", color = colors.textMuted) }
+        },
+    )
+}
+
+@Composable
+private fun SubSectorRow(row: SubSectorRowModel, forecast: WeatherForecast?, onEdit: (SubSectorRowModel) -> Unit) {
+    val colors = AppTheme.colors
+    val orientation = row.orientation
+    val undefined = orientation == null
+    val summary = if (forecast != null && orientation != null) {
+        getSubSectorSummary(forecast, orientation, row.rockType)
+    } else {
+        null
     }
     val window = summary?.let { formatWindow(it.nextGoodWindow) }
 
@@ -227,12 +370,14 @@ private fun SubSectorRow(subSector: SubSector, forecast: WeatherForecast?) {
             Modifier
                 .fillMaxWidth()
                 .background(colors.surface)
+                .then(if (undefined) Modifier.border(1.dp, colors.warning) else Modifier)
+                .clickable { onEdit(row) }
                 .padding(horizontal = Spacing.lg, vertical = Spacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    subSector.name,
+                    row.name,
                     fontSize = FontSize.md,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.textPrimary,
@@ -240,9 +385,18 @@ private fun SubSectorRow(subSector: SubSector, forecast: WeatherForecast?) {
                 if (window != null && summary.score == WeatherScore.GOOD) {
                     Text(window, fontSize = FontSize.sm, color = colors.good, modifier = Modifier.padding(top = 2.dp))
                 }
-                if (subSector.notes != null) {
+                if (undefined) {
                     Text(
-                        subSector.notes,
+                        "Orientation à définir : ne compte pas dans les alertes tant qu'elle n'est pas fixée. Touche pour la choisir.",
+                        fontSize = FontSize.sm,
+                        color = colors.warning,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+                Text(row.rockType.label(), fontSize = FontSize.xs, color = colors.textMuted, modifier = Modifier.padding(top = 2.dp))
+                if (row.notes != null) {
+                    Text(
+                        row.notes,
                         fontSize = FontSize.sm,
                         color = colors.textMuted,
                         modifier = Modifier.padding(top = 2.dp),
@@ -250,7 +404,15 @@ private fun SubSectorRow(subSector: SubSector, forecast: WeatherForecast?) {
                 }
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text(subSector.orientation.label, fontSize = FontSize.sm, color = colors.textMuted)
+                Text(
+                    orientationLabel(orientation) + " ✎",
+                    fontSize = FontSize.sm,
+                    fontWeight = if (undefined) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (undefined) colors.warning else colors.textMuted,
+                )
+                if (row.status == OrientationStatus.USER) {
+                    Text("corrigée", fontSize = FontSize.xs, color = colors.accent)
+                }
                 if (summary != null) {
                     Text(
                         "${SCORE_LABEL[summary.score]} · ${"%.1f".format(Locale.FRENCH, summary.numericScore)}/10",
@@ -262,7 +424,7 @@ private fun SubSectorRow(subSector: SubSector, forecast: WeatherForecast?) {
                             .background(scoreGradientColor(summary.numericScore), RoundedCornerShape(6.dp))
                             .padding(horizontal = Spacing.sm, vertical = 3.dp),
                     )
-                } else {
+                } else if (!undefined) {
                     Text(
                         "—",
                         fontSize = FontSize.sm,

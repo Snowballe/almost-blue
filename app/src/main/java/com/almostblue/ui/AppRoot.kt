@@ -38,16 +38,18 @@ import androidx.navigation.compose.rememberNavController
 import com.almostblue.AppGraph
 import com.almostblue.data.ColorScheme
 import com.almostblue.data.Settings
-import com.almostblue.data.sectors
 import com.almostblue.domain.isOffSeason
 import com.almostblue.notifications.getReliabilityStatus
 import com.almostblue.notifications.isReliabilityOk
 import com.almostblue.notifications.requestBatteryOptimizationExemption
 import com.almostblue.ui.screens.HibernationScreen
+import com.almostblue.ui.screens.ImportScreen
 import com.almostblue.ui.screens.MapScreen
 import com.almostblue.ui.screens.SectorDetailScreen
 import com.almostblue.ui.screens.SectorListScreen
 import com.almostblue.ui.screens.SettingsScreen
+import com.almostblue.ui.screens.incompleteImported
+import com.almostblue.ui.screens.undefinedCounts
 import com.almostblue.ui.theme.AlmostBlueTheme
 import com.almostblue.ui.theme.AppTheme
 import com.almostblue.ui.theme.FontSize
@@ -112,14 +114,20 @@ private fun MainNavigation(settings: Settings) {
 
     val onTab = currentRoute in TABS.map { it.route }
     val detailSectorId = backStack?.arguments?.getString("sectorId")
+    val graph = AppGraph.get(LocalContext.current)
+    val catalogSectors by graph.catalog.all.collectAsState(initial = emptyList())
+    val importedViews by graph.catalog.importedViews.collectAsState(initial = emptyList())
 
     Scaffold(
         containerColor = colors.background,
         topBar = {
             when {
                 currentRoute == "settings" -> AppTopBar("Réglages")
+                currentRoute == "import" -> AppTopBar("Importer depuis Camptocamp", onBack = { navController.popBackStack() })
                 currentRoute?.startsWith("sector/") == true -> AppTopBar(
-                    sectors.find { it.id == detailSectorId }?.name ?: "Secteur",
+                    catalogSectors.find { it.id == detailSectorId }?.name
+                        ?: importedViews.find { it.sector.id == detailSectorId }?.sector?.name
+                        ?: "Secteur",
                     onBack = { navController.popBackStack() },
                     sectorId = detailSectorId,
                 )
@@ -153,7 +161,6 @@ private fun MainNavigation(settings: Settings) {
             }
         },
     ) { padding ->
-        val graph = AppGraph.get(LocalContext.current)
         val scope = rememberCoroutineScope()
         val favoriteIds by graph.sectorsRepo.favoriteIds.collectAsState(initial = emptyList())
 
@@ -164,9 +171,13 @@ private fun MainNavigation(settings: Settings) {
         ) {
             composable("sectors") {
                 SectorListScreen(
+                    sectors = catalogSectors,
+                    incomplete = remember(importedViews) { incompleteImported(importedViews) },
+                    undefinedCounts = remember(importedViews) { undefinedCounts(importedViews) },
                     favoriteIds = favoriteIds,
                     onToggleFavorite = { id -> scope.launch { graph.sectorsRepo.toggleFavorite(id) } },
                     onOpenSector = { id -> navController.navigate("sector/$id") },
+                    onImport = { navController.navigate("import") },
                 )
             }
             composable("map") {
@@ -174,7 +185,15 @@ private fun MainNavigation(settings: Settings) {
             }
             composable("settings") { SettingsScreen(settings = settings) }
             composable("sector/{sectorId}") { entry ->
-                SectorDetailScreen(sectorId = entry.arguments?.getString("sectorId") ?: "")
+                SectorDetailScreen(
+                    sectorId = entry.arguments?.getString("sectorId") ?: "",
+                    onDeleted = { navController.popBackStack() },
+                )
+            }
+            composable("import") {
+                ImportScreen(onImported = { id ->
+                    navController.navigate("sector/$id") { popUpTo("import") { inclusive = true } }
+                })
             }
         }
     }

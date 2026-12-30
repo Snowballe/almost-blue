@@ -13,12 +13,13 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,7 +34,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.almostblue.data.sectors
+import com.almostblue.data.Sector
+import com.almostblue.data.imported.ImportedSectorView
 import com.almostblue.domain.SectorMatch
 import com.almostblue.domain.filterSectors
 import com.almostblue.ui.components.FavoriteButton
@@ -42,15 +44,25 @@ import com.almostblue.ui.theme.AppTheme
 import com.almostblue.ui.theme.FontSize
 import com.almostblue.ui.theme.Spacing
 
-/** Liste des secteurs (sections Favoris / Tous) avec recherche — port de SectorListScreen.tsx. */
+/**
+ * Liste des secteurs du catalogue (sections Favoris / Tous) avec recherche, plus les
+ * importés à compléter (aucune orientation : absents du catalogue) — port de SectorListScreen.tsx.
+ */
 @Composable
 fun SectorListScreen(
+    sectors: List<Sector>,
+    /** Importés dont aucun sous-secteur n'a d'orientation (voir [incompleteImported]). */
+    incomplete: List<ImportedSectorView>,
+    /** ID de secteur → nombre de sous-secteurs « à définir » (voir [undefinedCounts]). */
+    undefinedCounts: Map<String, Int>,
     favoriteIds: List<String>,
     onToggleFavorite: (String) -> Unit,
     onOpenSector: (String) -> Unit,
+    onImport: () -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    val matches = remember(query) { filterSectors(sectors, query) }
+    val matches = remember(sectors, query) { filterSectors(sectors, query) }
+    val incompleteMatches = remember(incomplete, query) { filterImportedViews(incomplete, query) }
     val favSet = favoriteIds.toSet()
     val favorites = matches.filter { it.sector.id in favSet }
     val others = matches.filter { it.sector.id !in favSet }
@@ -65,21 +77,30 @@ fun SectorListScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = Spacing.xxxl),
         ) {
-            if (matches.isEmpty()) {
+            if (matches.isEmpty() && incompleteMatches.isEmpty()) {
                 item { EmptySearchMessage(query) }
+            }
+            if (incompleteMatches.isNotEmpty()) {
+                item { SectionHeader("Importés à compléter") }
+                items(incompleteMatches.size) { i ->
+                    IncompleteRow(incompleteMatches[i], onOpenSector)
+                }
             }
             if (favorites.isNotEmpty()) {
                 item { SectionHeader("Favoris") }
                 items(favorites.size) { i ->
-                    SectorRow(favorites[i], isFav = true, onToggleFavorite, onOpenSector)
+                    val m = favorites[i]
+                    SectorRow(m, isFav = true, undefinedCounts[m.sector.id] ?: 0, onToggleFavorite, onOpenSector)
                 }
             }
             if (others.isNotEmpty()) {
                 item { SectionHeader(if (favorites.isNotEmpty()) "Tous les secteurs" else "Secteurs") }
                 items(others.size) { i ->
-                    SectorRow(others[i], isFav = false, onToggleFavorite, onOpenSector)
+                    val m = others[i]
+                    SectorRow(m, isFav = false, undefinedCounts[m.sector.id] ?: 0, onToggleFavorite, onOpenSector)
                 }
             }
+            item { ImportButton(onImport) }
         }
     }
 }
@@ -106,16 +127,48 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedTextColor = colors.textPrimary,
-            unfocusedTextColor = colors.textPrimary,
-            focusedContainerColor = colors.surface,
-            unfocusedContainerColor = colors.surface,
-            focusedBorderColor = colors.accent,
-            unfocusedBorderColor = colors.border,
-            cursorColor = colors.accent,
-        ),
+        colors = fieldColors(),
     )
+}
+
+@Composable
+private fun ImportButton(onImport: () -> Unit) {
+    val colors = AppTheme.colors
+    OutlinedButton(
+        onClick = onImport,
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.border),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.lg, vertical = Spacing.xl),
+    ) {
+        Icon(Icons.Filled.CloudDownload, contentDescription = null, tint = colors.accent)
+        Text("Importer depuis Camptocamp", color = colors.accent, modifier = Modifier.padding(start = Spacing.sm))
+    }
+}
+
+/** Importé sans aucune orientation : ouvre le détail pour la fixer (pas d'étoile, pas d'alerte possible). */
+@Composable
+private fun IncompleteRow(view: ImportedSectorView, onOpenSector: (String) -> Unit) {
+    val colors = AppTheme.colors
+    Column {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colors.surface)
+                .clickable { onOpenSector(view.sector.id) }
+                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+        ) {
+            Text(view.sector.name, fontSize = FontSize.md, fontWeight = FontWeight.SemiBold, color = colors.textPrimary)
+            val n = view.subSectors.size
+            Text(
+                "Orientation à définir pour $n sous-secteur${if (n > 1) "s" else ""} — hors alertes d'ici là",
+                fontSize = FontSize.sm,
+                color = colors.warning,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+        HorizontalDivider(color = colors.border, thickness = 1.dp)
+    }
 }
 
 @Composable
@@ -135,6 +188,7 @@ private fun EmptySearchMessage(query: String) {
 private fun SectorRow(
     match: SectorMatch,
     isFav: Boolean,
+    undefinedCount: Int,
     onToggleFavorite: (String) -> Unit,
     onOpenSector: (String) -> Unit,
 ) {
@@ -164,6 +218,14 @@ private fun SectorRow(
                     color = colors.textMuted,
                     modifier = Modifier.padding(top = 2.dp),
                 )
+                if (undefinedCount > 0) {
+                    Text(
+                        "$undefinedCount sous-secteur${if (undefinedCount > 1) "s" else ""} à définir (hors alertes)",
+                        fontSize = FontSize.sm,
+                        color = colors.warning,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
                 if (match.matchedSubSectors.isNotEmpty()) {
                     Text(
                         match.matchedSubSectors.joinToString(" · ") { it.name },

@@ -48,7 +48,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.almostblue.AppGraph
 import com.almostblue.BuildConfig
 import com.almostblue.data.Sector
-import com.almostblue.data.sectors
 import com.almostblue.domain.getSubSectorSummary
 import com.almostblue.ui.components.FavoriteButton
 import com.almostblue.ui.theme.AppTheme
@@ -112,6 +111,8 @@ fun MapScreen(onOpenSector: (String) -> Unit) {
     var pinColors by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var circles by remember { mutableStateOf<Map<String, Circle>>(emptyMap()) }
     var circleManager by remember { mutableStateOf<CircleManager?>(null) }
+    val sectors by graph.catalog.all.collectAsState(initial = emptyList())
+    val currentSectors by rememberUpdatedState(sectors)
 
     val openSheet: (Sector) -> Unit = { sector ->
         selected = sector
@@ -135,7 +136,8 @@ fun MapScreen(onOpenSector: (String) -> Unit) {
     // Couleur des pins : toutes les requêtes en parallèle, une seule mise à
     // jour d'état à la fin ; une erreur réseau sur un secteur n'annule pas les
     // autres (équivalent du Promise.allSettled de la v1.3).
-    LaunchedEffect(Unit) {
+    LaunchedEffect(sectors) {
+        if (sectors.isEmpty()) return@LaunchedEffect
         pinColors = supervisorScope {
             sectors.map { sector ->
                 async {
@@ -152,6 +154,26 @@ fun MapScreen(onOpenSector: (String) -> Unit) {
         }
     }
 
+    val accentRgba = ColorUtils.colorToRgbaString(colors.accent.toArgb())
+    val whiteRgba = ColorUtils.colorToRgbaString(colors.white.toArgb())
+    val currentCircles by rememberUpdatedState(circles)
+
+    // Pins = secteurs du catalogue (intégrés + importés) : recréés quand la liste change.
+    LaunchedEffect(sectors, circleManager) {
+        val manager = circleManager ?: return@LaunchedEffect
+        manager.deleteAll()
+        circles = sectors.associate { sector ->
+            sector.id to manager.create(
+                CircleOptions()
+                    .withLatLng(LatLng(sector.latitude, sector.longitude))
+                    .withCircleRadius(9f)
+                    .withCircleColor(accentRgba)
+                    .withCircleStrokeColor(whiteRgba)
+                    .withCircleStrokeWidth(2.5f),
+            )
+        }
+    }
+
     // Applique les couleurs une fois pins ET météo disponibles (ordre libre).
     LaunchedEffect(pinColors, circles) {
         val manager = circleManager ?: return@LaunchedEffect
@@ -161,9 +183,6 @@ fun MapScreen(onOpenSector: (String) -> Unit) {
         }
         manager.update(circles.values.toList())
     }
-
-    val accentRgba = ColorUtils.colorToRgbaString(colors.accent.toArgb())
-    val whiteRgba = ColorUtils.colorToRgbaString(colors.white.toArgb())
 
     val mapView = remember {
         MapLibre.getInstance(context)
@@ -214,26 +233,15 @@ fun MapScreen(onOpenSector: (String) -> Unit) {
                             .build()
                         map.setStyle(Style.Builder().fromJson(OSM_STYLE_JSON)) { style ->
                             val manager = CircleManager(this, map, style)
-                            val created = sectors.associate { sector ->
-                                sector.id to manager.create(
-                                    CircleOptions()
-                                        .withLatLng(LatLng(sector.latitude, sector.longitude))
-                                        .withCircleRadius(9f)
-                                        .withCircleColor(accentRgba)
-                                        .withCircleStrokeColor(whiteRgba)
-                                        .withCircleStrokeWidth(2.5f),
-                                )
-                            }
                             manager.addClickListener { circle ->
-                                created.entries.find { it.value.id == circle.id }
+                                currentCircles.entries.find { it.value.id == circle.id }
                                     ?.let { (id, _) ->
-                                        sectors.find { it.id == id }
+                                        currentSectors.find { it.id == id }
                                             ?.let(currentOpenSheet)
                                     }
                                 true
                             }
                             circleManager = manager
-                            circles = created
                         }
                     }
                 }
