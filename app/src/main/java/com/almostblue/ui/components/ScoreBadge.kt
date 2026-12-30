@@ -18,13 +18,13 @@ import com.almostblue.ui.theme.scoreOnGradientColor
 import java.util.Locale
 
 val SCORE_BADGE_LABEL = mapOf(
-    WeatherScore.GOOD to "Sec",
+    WeatherScore.GOOD to "Grimpable",
     WeatherScore.OK to "Incertain",
-    WeatherScore.BAD to "Humide",
+    WeatherScore.BAD to "Défavorable",
 )
 
 /**
- * Badge de score d'un sous-secteur (« Sec · 8,0/10 ») sur le dégradé des pins ;
+ * Badge de score d'un sous-secteur (« Grimpable · 8,0/10 ») sur le dégradé des pins ;
  * [summary] null : tiret neutre (météo en cours de chargement ou indisponible).
  * Même rendu que le badge de SectorDetailScreen.
  */

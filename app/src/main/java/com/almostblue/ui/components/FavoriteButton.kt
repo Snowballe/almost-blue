@@ -1,5 +1,6 @@
 package com.almostblue.ui.components
 
+import com.almostblue.ui.screens.deName
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
@@ -13,7 +14,7 @@ import com.almostblue.ui.theme.AppTheme
 
 /**
  * Étoile de suivi (favori) : bouton bascule M3 de 48 dp.
- * [name] nomme le secteur pour les lecteurs d'écran (« Suivre Buoux »).
+ * [name] nomme le secteur pour les lecteurs d'écran (« Suivre les alertes d'Autoroute »).
  */
 @Composable
 fun FavoriteButton(
@@ -30,7 +31,7 @@ fun FavoriteButton(
     ) {
         Icon(
             if (isFav) Icons.Filled.Star else Icons.Outlined.StarBorder,
-            contentDescription = if (name != null) "Suivre $name" else "Suivre ce secteur",
+            contentDescription = if (name != null) "Suivre les alertes ${deName(name)}" else "Suivre ce secteur",
             tint = if (isFav) colors.warning else colors.textMuted,
         )
     }

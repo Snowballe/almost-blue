@@ -43,6 +43,10 @@ import androidx.compose.ui.unit.dp
 import com.almostblue.AppGraph
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.runtime.rememberUpdatedState
+import com.almostblue.ui.components.rememberIsOnline
+import kotlinx.coroutines.CancellationException
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,35 +57,17 @@ import com.almostblue.domain.Orientation
 import com.almostblue.ui.components.AttributionBlock
 import com.almostblue.ui.components.ScoreBadge
 import kotlinx.coroutines.launch
-import com.almostblue.domain.GoodWindow
 import com.almostblue.domain.WeatherForecast
 import com.almostblue.domain.WeatherScore
-import com.almostblue.domain.formatRelativeAge
 import com.almostblue.domain.getSubSectorSummary
 import com.almostblue.domain.label
 import com.almostblue.ui.theme.AppTheme
 import com.almostblue.ui.theme.FontSize
 import com.almostblue.ui.theme.Spacing
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-
-private val WINDOW_DAY_FORMAT = DateTimeFormatter.ofPattern("EEE d", Locale.FRENCH)
-
-/** « ven. 15 14h–17h » — port du formatWindow de SectorDetailScreen.tsx. */
-private fun formatWindow(w: GoodWindow?): String? {
-    if (w == null) return null
-    val day = WINDOW_DAY_FORMAT.format(LocalDate.parse(w.date))
-    return if (w.startHour == w.endHour) {
-        "$day ${w.startHour}h"
-    } else {
-        "$day ${w.startHour}h-${w.endHour}h"
-    }
-}
 
 private sealed interface ForecastState {
     data object Loading : ForecastState
-    data object Error : ForecastState
+    data class Error(val kind: ForecastErrorKind) : ForecastState
     data class Ready(val forecast: WeatherForecast) : ForecastState
 }
 
@@ -124,6 +110,9 @@ fun SectorDetailScreen(sectorId: String, onDeleted: () -> Unit) {
 
     var request by remember { mutableStateOf(LoadRequest()) }
     var isRefreshing by remember { mutableStateOf(false) }
+    var showScoreHelp by remember { mutableStateOf(false) }
+    val online by rememberIsOnline()
+    val currentOnline by rememberUpdatedState(online)
     val state by produceState<ForecastState>(ForecastState.Loading, sector.latitude, sector.longitude, request) {
         // Pull-to-refresh : on garde le contenu affiché, l'indicateur suffit.
         if (!request.force) value = ForecastState.Loading
@@ -133,8 +122,10 @@ fun SectorDetailScreen(sectorId: String, onDeleted: () -> Unit) {
                     sector.latitude, sector.longitude, forceRefresh = request.force,
                 ),
             )
-        } catch (_: Exception) {
-            ForecastState.Error
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            ForecastState.Error(forecastErrorKind(e, currentOnline))
         }
         isRefreshing = false
     }
@@ -192,16 +183,19 @@ fun SectorDetailScreen(sectorId: String, onDeleted: () -> Unit) {
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textMuted,
             )
-            (state as? ForecastState.Ready)?.let { ready ->
-                Text(
-                    remember(ready) {
-                        formatRelativeAge(ready.forecast.fetchedAt, System.currentTimeMillis())
-                    },
-                    fontSize = FontSize.xs,
-                    color = colors.textMuted,
-                )
-            }
         }
+        (state as? ForecastState.Ready)?.let { ready ->
+            Text(
+                remember(ready) { freshnessText(ready.forecast.fetchedAt, System.currentTimeMillis()) },
+                fontSize = FontSize.xs,
+                color = colors.textMuted,
+                modifier = Modifier.padding(horizontal = Spacing.lg),
+            )
+        }
+        TextButton(
+            onClick = { showScoreHelp = true },
+            modifier = Modifier.padding(horizontal = Spacing.xs),
+        ) { Text("Comment est calculé le score ?", fontSize = FontSize.sm, color = colors.accent) }
 
         when (val s = state) {
             ForecastState.Loading -> CircularProgressIndicator(
@@ -210,10 +204,10 @@ fun SectorDetailScreen(sectorId: String, onDeleted: () -> Unit) {
                     .padding(top = Spacing.xl)
                     .align(Alignment.CenterHorizontally),
             )
-            ForecastState.Error -> {
+            is ForecastState.Error -> {
                 Text(
-                    "Météo indisponible.",
-                    color = colors.danger,
+                    forecastErrorMessage(s.kind),
+                    color = if (s.kind == ForecastErrorKind.OFFLINE) colors.warning else colors.danger,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(Spacing.lg),
                 )
@@ -238,6 +232,10 @@ fun SectorDetailScreen(sectorId: String, onDeleted: () -> Unit) {
             ) { Text("Supprimer ce secteur importé", color = colors.danger) }
         }
     }
+    }
+
+    if (showScoreHelp) {
+        ScoreHelpSheet(onDismiss = { showScoreHelp = false })
     }
 
     editing?.let { row ->
@@ -365,7 +363,7 @@ private fun SubSectorRow(row: SubSectorRowModel, forecast: WeatherForecast?, onE
     } else {
         null
     }
-    val window = summary?.let { formatWindow(it.nextGoodWindow) }
+    val window = summary?.nextGoodWindow?.let(::nextWindowText)
 
     Column {
         Row(
@@ -420,11 +418,36 @@ private fun SubSectorRow(row: SubSectorRowModel, forecast: WeatherForecast?, onE
             IconButton(onClick = { onEdit(row) }) {
                 Icon(
                     Icons.Filled.Edit,
-                    contentDescription = "Modifier l'orientation de ${row.name}",
+                    contentDescription = "Modifier l'orientation ${deName(row.name)}",
                     tint = if (undefined) colors.warning else colors.textMuted,
                 )
             }
         }
         HorizontalDivider(color = colors.border, thickness = 1.dp)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ScoreHelpSheet(onDismiss: () -> Unit) {
+    val colors = AppTheme.colors
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.surface) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.xxl),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            Text(
+                "Comment est calculé le score ?",
+                fontSize = FontSize.lg,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.textPrimary,
+            )
+            for (line in scoreExplanationLines()) {
+                Text(line, fontSize = FontSize.sm, color = colors.textMuted, lineHeight = FontSize.sm * 1.4f)
+            }
+        }
     }
 }

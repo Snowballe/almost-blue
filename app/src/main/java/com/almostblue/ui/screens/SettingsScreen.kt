@@ -104,7 +104,7 @@ fun SettingsScreen(settings: Settings) {
             }
             ToggleRow(
                 label = "Alertes en été",
-                description = "Envoie des alertes météo même en dehors de la hors-saison.",
+                description = "Envoie aussi des alertes en été, en dehors de la fenêtre hors-saison.",
                 value = settings.notificationsInSummer,
                 onValueChange = { v -> scope.launch { repo.setNotificationsInSummer(v) } },
             )
@@ -248,6 +248,12 @@ fun SettingsScreen(settings: Settings) {
             )
             Text(
                 "Fonds de carte : OpenStreetMap contributors",
+                fontSize = FontSize.sm,
+                color = colors.textMuted,
+                lineHeight = 18.sp,
+            )
+            Text(
+                "Secteurs importés : Camptocamp (camptocamp.org), CC BY-SA",
                 fontSize = FontSize.sm,
                 color = colors.textMuted,
                 lineHeight = 18.sp,

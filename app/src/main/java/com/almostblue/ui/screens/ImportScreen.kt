@@ -237,8 +237,9 @@ fun SitePreviewScreen(siteId: Long, onImported: (String) -> Unit) {
                             val undefined = rows.count { it.undefined }
                             if (undefined > 0) {
                                 Text(
-                                    "$undefined sous-secteur(s) sans orientation sur Camptocamp : à définir après " +
-                                        "l'import, ils ne comptent pas dans les alertes d'ici là.",
+                                    "${countOf(undefined, "sous-secteur")} sans orientation sur Camptocamp : " +
+                                        "à définir après l'import. D'ici là, ${if (undefined > 1) "ils ne comptent" else "il ne compte"} " +
+                                        "pas dans les alertes.",
                                     fontSize = FontSize.sm,
                                     color = colors.warning,
                                     modifier = Modifier.padding(top = Spacing.sm),
@@ -246,7 +247,7 @@ fun SitePreviewScreen(siteId: Long, onImported: (String) -> Unit) {
                             }
                         }
                     }
-                    item { SectionHeader("Sous-secteurs (${rows.size})") }
+                    item { SectionHeader(countOf(rows.size, "sous-secteur")) }
                     items(rows.size) { i -> PreviewRowItem(rows[i]) }
                     item { AttributionBlock(sector.attributions, Modifier.padding(top = Spacing.lg)) }
                 }

@@ -1,5 +1,13 @@
 package com.almostblue.ui
 
+import com.almostblue.ui.screens.importSnackbar
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material.icons.filled.CloudDownload
 import android.Manifest
 import android.app.NotificationManager
 import android.content.pm.PackageManager
@@ -124,11 +132,35 @@ private fun MainNavigation(settings: Settings) {
     val onTab = currentRoute in TABS.map { it.route }
     val detailSectorId = backStack?.arguments?.getString("sectorId")
     val graph = AppGraph.get(LocalContext.current)
-    val catalogSectors by graph.catalog.all.collectAsState(initial = emptyList())
+    // null : catalogue pas encore lu, la liste affiche un chargement.
+    val catalogSectors by graph.catalog.all.collectAsState(initial = null)
     val importedViews by graph.catalog.importedViews.collectAsState(initial = emptyList())
+    val snackbarHost = remember { SnackbarHostState() }
+    val navScope = rememberCoroutineScope()
 
     Scaffold(
         containerColor = colors.background,
+        snackbarHost = {
+            SnackbarHost(snackbarHost) { data ->
+                Snackbar(
+                    snackbarData = data,
+                    containerColor = colors.surfaceHigh,
+                    contentColor = colors.textPrimary,
+                    actionColor = colors.accent,
+                )
+            }
+        },
+        floatingActionButton = {
+            if (currentRoute == "sectors") {
+                ExtendedFloatingActionButton(
+                    onClick = { navController.navigate("import") },
+                    containerColor = colors.accent,
+                    contentColor = colors.white,
+                    icon = { Icon(Icons.Filled.CloudDownload, contentDescription = null) },
+                    text = { Text("Importer") },
+                )
+            }
+        },
         topBar = {
             when {
                 currentRoute == "settings" -> AppTopBar("Réglages")
@@ -136,7 +168,7 @@ private fun MainNavigation(settings: Settings) {
                 currentRoute?.startsWith("import") == true ->
                     AppTopBar("Importer depuis Camptocamp", onBack = { navController.popBackStack() })
                 currentRoute?.startsWith("sector/") == true -> AppTopBar(
-                    catalogSectors.find { it.id == detailSectorId }?.name
+                    catalogSectors?.find { it.id == detailSectorId }?.name
                         ?: importedViews.find { it.sector.id == detailSectorId }?.sector?.name
                         ?: "Secteur",
                     onBack = { navController.popBackStack() },
@@ -188,7 +220,7 @@ private fun MainNavigation(settings: Settings) {
                     favoriteIds = favoriteIds,
                     onToggleFavorite = { id -> scope.launch { graph.sectorsRepo.toggleFavorite(id) } },
                     onOpenSector = { id -> navController.navigate("sector/$id") },
-                    onImport = { navController.navigate("import") },
+                    loadForecast = { sector -> graph.openMeteo.getCachedForecast(sector.latitude, sector.longitude) },
                 )
             }
             composable("map") {
@@ -209,6 +241,19 @@ private fun MainNavigation(settings: Settings) {
                     siteId = entry.arguments?.getString("siteId")?.toLongOrNull() ?: -1L,
                     onImported = { id ->
                         navController.navigate("sector/$id") { popUpTo("import") { inclusive = true } }
+                        val snack = importSnackbar(alreadyFollowed = id in favoriteIds)
+                        navScope.launch {
+                            val result = snackbarHost.showSnackbar(
+                                message = snack.message,
+                                actionLabel = snack.actionLabel,
+                                duration = SnackbarDuration.Long,
+                            )
+                            if (result == SnackbarResult.ActionPerformed &&
+                                id !in graph.sectorsRepo.favoriteIds.first()
+                            ) {
+                                graph.sectorsRepo.toggleFavorite(id)
+                            }
+                        }
                     },
                 )
             }

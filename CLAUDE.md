@@ -10,7 +10,7 @@ météo favorable s'ouvre sur leurs secteurs d'escalade suivis, hors saison esti
 | Langage | Kotlin 2.1 (AGP 8.12, Gradle 8.13, minSdk 24 → target 36) |
 | UI | Jetpack Compose + Material3 — tokens custom via `AppTheme.colors` |
 | Navigation | navigation-compose (3 onglets + détail), gate hibernation dans `AppRoot` |
-| Persistance | DataStore Preferences (3 stores : settings / sectors / notifications) |
+| Persistance | DataStore Preferences (stores : settings / sectors / notifications / imported_sectors) |
 | HTTP | OkHttp + kotlinx.serialization |
 | Météo | Open-Meteo (gratuit, sans clé) — base URL en `BuildConfig` |
 | Carte | MapLibre Android + plugin annotations, tuiles raster OSM (sans clé) |
@@ -34,13 +34,17 @@ com.almostblue
 ├── AlmostBlueApp      — re-planification réactive (Flow settings → WorkManager/alarme + check 4s)
 ├── AppGraph           — DI minimaliste (singleton, pas de framework)
 ├── domain/            — logique pure, sans Android : WeatherLogic, SeasonLogic, OrientationUtils…
-├── data/              — Sectors.kt (hardcodé), OpenMeteoClient (cache 1h + dédup), 3 repositories DataStore
+├── data/              — Sectors.kt, OpenMeteoClient (cache 1h + dédup), repositories DataStore, camptocamp/, oblyk/ (non câblé), imported/
 ├── notifications/     — WeatherNotifier (transitions, digest), messages FR, Reliability (Doze/alarmes/OEM)
 ├── background/        — CheckWorker, DigestReceiver, BootReceiver
 └── ui/                — AppRoot (nav + gate), screens/, components/, theme/
 ```
 
-**Secteurs hardcodés** dans `data/Sectors.kt` — pas d'API secteurs, pas d'UI d'ajout.
+**Secteurs** : intégrés dans `data/Sectors.kt` (Bretagne + Nantes), plus les sites
+importés depuis Camptocamp (`data/camptocamp/`, `data/imported/`). `SectorCatalog`
+réunit les deux et applique les orientations corrigées à la main ; le check de fond
+ne lit que ce catalogue local, jamais le réseau. Attribution CC BY-SA obligatoire
+sur tout secteur importé.
 
 ```kotlin
 Sector(id, name, latitude, longitude, altitude?, notes?, subSectors)
@@ -77,7 +81,8 @@ a divergé depuis (bonus d'excellence) ; les tests font foi.
   exposition). Tous les poids dans `ScoreWeights` — recalibrer **là**, jamais inline.
 - Score [0,10] → `WeatherScore` : ≥ 7.0 `GOOD`, ≥ 4.0 `OK`, sinon `BAD`.
 - `getSubSectorSummary(forecast, orientation, rockType, horizonHours = 72)` →
-  meilleur score (créneaux de jour 7h-20h) + première fenêtre `GOOD` contiguë.
+  meilleur score (créneaux de jour : au moins 30 min entre lever et coucher du
+  soleil, `daily` Open-Meteo, repli 7h-20h) + première fenêtre `GOOD` contiguë.
 - **Correctif d'orientation appliqué au *seuil* `MIN_TEMP`**, pas à la température
   lue : N +4°C, NE +3°C, NW +2°C, S -2°C, SW -2°C, SE -1°C, E/W ±0.
 - **Exposition au vent** (`exposed`/`side`/`sheltered`) : face exposée + vent
@@ -105,7 +110,7 @@ a divergé depuis (bonus d'excellence) ; les tests font foi.
 
 - **v1.3 RN** *(remplacée)* : dernier état dans l'historique git (tag de la bascule).
 - **v2.0 Kotlin** *(livré, 2026-07)* : parité stricte v1.3, APK 13,4 Mo (vs ~25 Mo RN).
-- **À venir** : Oblyk API (recherche secteurs), personnalisation des seuils météo,
+- **À venir** : clé Oblyk (client prêt, non câblé), personnalisation des seuils météo,
   géoloc « secteurs proches », analytics opt-in.
 - **iOS : abandonné** *(2026-07)* — pas de Mac ni de compte Apple Developer.
 
