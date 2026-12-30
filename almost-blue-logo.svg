@@ -1,16 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="16.67 16.67 66.66 66.66" width="1024" height="1024">
 <!-- Almost Blue — logo « Éclaircie » : le ciel gris breton s'ouvre sur un disque bleu,
-     au-dessus de la falaise de Pen-Hir et des Tas de Pois. Palette de l'appli (CLAUDE.md). -->
-<defs><clipPath id="c"><rect width="100" height="100" rx="22"/></clipPath></defs>
-<g clip-path="url(#c)">
+     au-dessus de la falaise de Pen-Hir et des Tas de Pois. Palette de l'appli (CLAUDE.md).
+     Coordonnées = celles de l'icône adaptative (viewport 100), cadrées sur sa zone visible. -->
 <rect width="100" height="100" fill="#2E3850"/>
-<rect x="0" y="0" width="100" height="14" fill="#3A4560"/>
-<circle cx="64" cy="36" r="21" fill="#4D7EFF"/>
-<g fill="#C9CFDB"><circle cx="30" cy="41" r="13"/><circle cx="46" cy="33" r="16"/><circle cx="59" cy="45" r="10"/><rect x="15" y="41" width="54" height="14" rx="7"/></g>
 <rect x="0" y="70" width="100" height="30" fill="#0D0F14"/>
-<path d="M0 49 L19 46 L27 49 L31 59 L36 70 L0 70 Z" fill="#0D0F14"/>
-<path d="M46 70 L48 61 L52 59 L55 70 Z" fill="#0D0F14"/>
-<path d="M61 70 L62 64 L66 63 L67 70 Z" fill="#0D0F14"/>
-<path d="M72 70 L73 66 L76 66 L77 70 Z" fill="#0D0F14"/>
-</g>
+<circle cx="59" cy="40" r="14" fill="#4D7EFF"/>
+<g fill="#C9CFDB"><circle cx="40" cy="46" r="8.5"/><circle cx="50.5" cy="40" r="10.5"/><circle cx="59.5" cy="47.5" r="6.5"/><rect x="30" y="46" width="37" height="9" rx="4.5"/></g>
+<path d="M0 58 L26 56 L32 59 L36 65 L40 70 L0 70 Z" fill="#0D0F14"/>
+<path d="M50 70 L51.5 63 L55 62 L57 70 Z" fill="#0D0F14"/>
+<path d="M61 70 L62 65.5 L65 65 L66 70 Z" fill="#0D0F14"/>
+<path d="M69 70 L70 67 L72 67 L73 70 Z" fill="#0D0F14"/>
 </svg>
