@@ -1,6 +1,6 @@
 package com.almostblue.ui.screens
 
-import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -21,10 +21,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -67,42 +68,46 @@ private sealed interface PreviewState {
     data class Error(val message: String) : PreviewState
 }
 
+/** Une recherche validée ; [n] relance la même requête. Sauvegardable (rotation). */
+private data class SubmittedSearch(val query: String, val n: Int)
+
+private val SubmittedSearchSaver = listSaver<SubmittedSearch?, Any>(
+    save = { it?.let { s -> listOf(s.query, s.n) } ?: emptyList() },
+    restore = { if (it.isEmpty()) null else SubmittedSearch(it[0] as String, it[1] as Int) },
+)
+
 /**
- * Import d'un site Camptocamp : recherche à la validation (jamais à la frappe),
- * aperçu des sous-secteurs, import dans le store local. [onImported] reçoit l'ID du secteur.
+ * Recherche d'un site Camptocamp, à la validation seulement (jamais à la frappe).
+ * L'état affiché découle de la dernière recherche validée, qui survit à la rotation ;
+ * la relancer après restauration sert le cache du client (24 h), sans requête.
  */
 @Composable
-fun ImportScreen(onImported: (String) -> Unit) {
+fun ImportScreen(onOpenSite: (Long) -> Unit) {
     val colors = AppTheme.colors
     val graph = AppGraph.get(LocalContext.current)
-    val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
 
     var query by rememberSaveable { mutableStateOf("") }
+    var submitted by rememberSaveable(stateSaver = SubmittedSearchSaver) { mutableStateOf<SubmittedSearch?>(null) }
     var search by remember { mutableStateOf<SearchState>(SearchState.Idle) }
-    var previewId by rememberSaveable { mutableStateOf<Long?>(null) }
+
+    LaunchedEffect(submitted) {
+        val s = submitted ?: return@LaunchedEffect
+        search = SearchState.Loading
+        search = try {
+            SearchState.Results(s.query, orderSearchHits(graph.camptocamp.searchSiteHits(s.query)))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            SearchState.Error(camptocampErrorMessage(e))
+        }
+    }
 
     fun submit() {
         val q = query.trim()
         if (q.isEmpty()) return
         focusManager.clearFocus()
-        search = SearchState.Loading
-        scope.launch {
-            search = try {
-                SearchState.Results(q, orderSearchHits(graph.camptocamp.searchSiteHits(q)))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                SearchState.Error(camptocampErrorMessage(e))
-            }
-        }
-    }
-
-    val id = previewId
-    if (id != null) {
-        BackHandler { previewId = null }
-        SitePreview(siteId = id, onBack = { previewId = null }, onImported = onImported)
-        return
+        submitted = SubmittedSearch(q, (submitted?.n ?: 0) + 1)
     }
 
     Column(Modifier.fillMaxSize().background(colors.background)) {
@@ -141,7 +146,7 @@ fun ImportScreen(onImported: (String) -> Unit) {
         ) { Text("Rechercher sur Camptocamp") }
 
         when (val s = search) {
-            SearchState.Idle -> Message("Recherche un site d'escalade par son nom, puis valide.")
+            SearchState.Idle -> Message("Tu peux rechercher un site d'escalade par son nom, puis valider.")
             SearchState.Loading -> Spinner()
             is SearchState.Error -> ErrorWithRetry(s.message, onRetry = { submit() })
             is SearchState.Results -> if (s.hits.isEmpty()) {
@@ -151,7 +156,7 @@ fun ImportScreen(onImported: (String) -> Unit) {
                     item { SectionHeader("Sites Camptocamp") }
                     items(s.hits.size) { i ->
                         val hit = s.hits[i]
-                        SiteRow(hit, onClick = { previewId = hit.summary.documentId })
+                        SiteRow(hit, onClick = { onOpenSite(hit.summary.documentId) })
                     }
                 }
             }
@@ -193,14 +198,16 @@ private fun SiteRow(hit: C2cSearchHit, onClick: () -> Unit) {
     }
 }
 
+/** Aperçu d'un site avant import ; [onImported] reçoit l'ID du secteur importé. */
 @Composable
-private fun SitePreview(siteId: Long, onBack: () -> Unit, onImported: (String) -> Unit) {
+fun SitePreviewScreen(siteId: Long, onImported: (String) -> Unit) {
     val colors = AppTheme.colors
     val graph = AppGraph.get(LocalContext.current)
     val scope = rememberCoroutineScope()
     var attempt by remember { mutableIntStateOf(0) }
     var state by remember { mutableStateOf<PreviewState>(PreviewState.Loading) }
     var importing by remember { mutableStateOf(false) }
+    var importError by remember { mutableStateOf<String?>(null) }
     val importedIds by graph.importedSectorsRepo.sectors.collectAsState(initial = emptyList())
 
     LaunchedEffect(siteId, attempt) {
@@ -215,9 +222,6 @@ private fun SitePreview(siteId: Long, onBack: () -> Unit, onImported: (String) -
     }
 
     Column(Modifier.fillMaxSize().background(colors.background)) {
-        TextButton(onClick = onBack, modifier = Modifier.padding(start = Spacing.sm)) {
-            Text("← Résultats", color = colors.textMuted)
-        }
         when (val s = state) {
             PreviewState.Loading -> Spinner()
             is PreviewState.Error -> ErrorWithRetry(s.message, onRetry = { attempt++ })
@@ -246,13 +250,27 @@ private fun SitePreview(siteId: Long, onBack: () -> Unit, onImported: (String) -
                     items(rows.size) { i -> PreviewRowItem(rows[i]) }
                     item { AttributionBlock(sector.attributions, Modifier.padding(top = Spacing.lg)) }
                 }
+                importError?.let {
+                    Text(
+                        it,
+                        fontSize = FontSize.sm,
+                        color = colors.danger,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.sm),
+                    )
+                }
                 Button(
                     onClick = {
                         importing = true
+                        importError = null
                         scope.launch {
                             try {
                                 graph.importedSectorsRepo.upsert(sector)
                                 onImported(sector.id)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                importError = IMPORT_SAVE_ERROR
                             } finally {
                                 importing = false
                             }
@@ -316,7 +334,11 @@ private fun ErrorWithRetry(message: String, onRetry: () -> Unit) {
     val colors = AppTheme.colors
     Column(Modifier.fillMaxWidth().padding(Spacing.lg), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(message, fontSize = FontSize.md, color = colors.danger, textAlign = TextAlign.Center)
-        TextButton(onClick = onRetry) { Text("Réessayer", color = colors.accent) }
+        OutlinedButton(
+            onClick = onRetry,
+            border = BorderStroke(1.dp, colors.border),
+            modifier = Modifier.padding(top = Spacing.sm),
+        ) { Text("Réessayer", color = colors.accent) }
     }
 }
 

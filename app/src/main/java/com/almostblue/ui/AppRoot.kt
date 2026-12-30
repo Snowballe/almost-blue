@@ -1,7 +1,12 @@
 package com.almostblue.ui
 
+import android.Manifest
 import android.app.NotificationManager
-import androidx.compose.foundation.clickable
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Map
@@ -9,7 +14,9 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Terrain
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -44,6 +51,7 @@ import com.almostblue.notifications.isReliabilityOk
 import com.almostblue.notifications.requestBatteryOptimizationExemption
 import com.almostblue.ui.screens.HibernationScreen
 import com.almostblue.ui.screens.ImportScreen
+import com.almostblue.ui.screens.SitePreviewScreen
 import com.almostblue.ui.screens.MapScreen
 import com.almostblue.ui.screens.SectorDetailScreen
 import com.almostblue.ui.screens.SectorListScreen
@@ -52,9 +60,9 @@ import com.almostblue.ui.screens.incompleteImported
 import com.almostblue.ui.screens.undefinedCounts
 import com.almostblue.ui.theme.AlmostBlueTheme
 import com.almostblue.ui.theme.AppTheme
-import com.almostblue.ui.theme.FontSize
 import com.almostblue.ui.theme.Spacing
 import java.time.LocalDate
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -74,6 +82,7 @@ fun AppRoot() {
         val inOffSeason = isOffSeason(LocalDate.now(), s.offseasonStart, s.offseasonEnd)
 
         ReliabilityPromptOnce()
+        NotificationPermissionOnNewFavorite()
 
         // Override persisté : il se réinitialise automatiquement dès qu'on entre
         // en hors-saison, pour que l'écran réapparaisse la saison suivante.
@@ -123,7 +132,9 @@ private fun MainNavigation(settings: Settings) {
         topBar = {
             when {
                 currentRoute == "settings" -> AppTopBar("Réglages")
-                currentRoute == "import" -> AppTopBar("Importer depuis Camptocamp", onBack = { navController.popBackStack() })
+                // L'aperçu est une destination à part : la flèche ferme d'abord l'aperçu, puis l'import.
+                currentRoute?.startsWith("import") == true ->
+                    AppTopBar("Importer depuis Camptocamp", onBack = { navController.popBackStack() })
                 currentRoute?.startsWith("sector/") == true -> AppTopBar(
                     catalogSectors.find { it.id == detailSectorId }?.name
                         ?: importedViews.find { it.sector.id == detailSectorId }?.sector?.name
@@ -191,9 +202,15 @@ private fun MainNavigation(settings: Settings) {
                 )
             }
             composable("import") {
-                ImportScreen(onImported = { id ->
-                    navController.navigate("sector/$id") { popUpTo("import") { inclusive = true } }
-                })
+                ImportScreen(onOpenSite = { siteId -> navController.navigate("import/site/$siteId") })
+            }
+            composable("import/site/{siteId}") { entry ->
+                SitePreviewScreen(
+                    siteId = entry.arguments?.getString("siteId")?.toLongOrNull() ?: -1L,
+                    onImported = { id ->
+                        navController.navigate("sector/$id") { popUpTo("import") { inclusive = true } }
+                    },
+                )
             }
         }
     }
@@ -212,14 +229,9 @@ private fun AppTopBar(title: String, onBack: (() -> Unit)? = null, sectorId: Str
         colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.surface),
         navigationIcon = {
             if (onBack != null) {
-                Text(
-                    "←",
-                    fontSize = FontSize.xl,
-                    color = colors.textPrimary,
-                    modifier = Modifier
-                        .clickable { onBack() }
-                        .padding(horizontal = Spacing.lg),
-                )
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour", tint = colors.textPrimary)
+                }
             }
         },
         actions = {
@@ -227,11 +239,41 @@ private fun AppTopBar(title: String, onBack: (() -> Unit)? = null, sectorId: Str
                 com.almostblue.ui.components.FavoriteButton(
                     isFav = sectorId in favoriteIds,
                     onToggle = { scope.launch { graph.sectorsRepo.toggleFavorite(sectorId) } },
-                    modifier = Modifier.padding(end = Spacing.md),
+                    modifier = Modifier.padding(end = Spacing.xs),
+                    name = title,
                 )
             }
         },
     )
+}
+
+/**
+ * Demande la permission de notifier (Android 13+) quand l'utilisateur ajoute un secteur
+ * suivi, plutôt qu'au lancement : c'est là que les alertes prennent leur sens. Écoute le
+ * Flow des favoris (toute ★ de l'app, carte comprise), ignore la valeur initiale ; rien
+ * si les alertes sont coupées dans les réglages ou si la permission est déjà accordée.
+ * Un refus est respecté : la section Fiabilité des réglages permet d'y revenir.
+ */
+@Composable
+private fun NotificationPermissionOnNewFavorite() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    val context = LocalContext.current
+    val graph = AppGraph.get(context)
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    LaunchedEffect(Unit) {
+        var previous = graph.sectorsRepo.favoriteIds.first().size
+        graph.sectorsRepo.favoriteIds.drop(1).collect { ids ->
+            val added = ids.size > previous
+            previous = ids.size
+            if (!added) return@collect
+            val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+                PackageManager.PERMISSION_GRANTED
+            if (!granted && graph.settingsRepo.settings.first().notificationsEnabled) {
+                launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
 }
 
 /**
@@ -283,7 +325,7 @@ private fun ReliabilityPromptOnce() {
             },
             dismissButton = {
                 TextButton(onClick = { showPrompt = false }) {
-                    Text("Plus tard", color = colors.textMuted)
+                    Text("Non merci", color = colors.textMuted)
                 }
             },
         )

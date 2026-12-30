@@ -156,11 +156,13 @@ fun previewRows(sector: ImportedSector): List<PreviewRow> = sector.view(emptyMap
 fun camptocampErrorMessage(error: Throwable): String = when (error) {
     is CamptocampRateLimitedException -> {
         val delay = error.retryAfterSeconds?.let { "dans $it s" } ?: "dans un instant"
-        "Camptocamp limite le nombre de requêtes. Réessaie $delay."
+        "Camptocamp limite le nombre de requêtes. Tu peux réessayer $delay."
     }
-    is IOException -> "Camptocamp est injoignable. Vérifie la connexion et réessaie."
+    is IOException -> "Camptocamp est injoignable. Tu peux vérifier la connexion et réessayer."
     else -> "Erreur inattendue pendant l'échange avec Camptocamp."
 }
+
+const val IMPORT_SAVE_ERROR = "Import impossible : l'enregistrement sur l'appareil a échoué. Tu peux réessayer."
 
 const val NO_GPS_MESSAGE = "Ce site n'a pas de coordonnées GPS sur Camptocamp : import impossible."
 
@@ -214,3 +216,12 @@ fun orderSearchHits(hits: List<C2cSearchHit>): List<C2cSearchHit> {
 /** « secteur de Buoux » pour un secteur probable ; null pour un site. */
 fun probableSectorLabel(hit: C2cSearchHit): String? =
     hit.probableParentTitle?.takeIf { hit.isProbableSector }?.let { "secteur de $it" }
+
+// ─── Coordonnées ─────────────────────────────────────────────────────────────
+
+/** « 48.7166°N, 3.8179°O » : hémisphère selon le signe, valeur absolue, 4 décimales. */
+fun formatCoordinates(latitude: Double, longitude: Double): String {
+    val lat = "%.4f°%s".format(java.util.Locale.US, kotlin.math.abs(latitude), if (latitude < 0) "S" else "N")
+    val lon = "%.4f°%s".format(java.util.Locale.US, kotlin.math.abs(longitude), if (longitude < 0) "O" else "E")
+    return "$lat, $lon"
+}

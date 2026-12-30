@@ -1,17 +1,18 @@
 package com.almostblue.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.dp
 import com.almostblue.data.camptocamp.C2cAttribution
 import com.almostblue.ui.screens.Link
 import com.almostblue.ui.screens.attributionModel
@@ -26,38 +27,30 @@ import com.almostblue.ui.theme.Spacing
 @Composable
 fun AttributionBlock(attributions: List<C2cAttribution>, modifier: Modifier = Modifier) {
     val model = attributionModel(attributions) ?: return
-    val colors = AppTheme.colors
     Column(
         modifier
             .fillMaxWidth()
-            .background(colors.surface)
-            .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+            .background(AppTheme.colors.surface)
+            .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
     ) {
-        Row {
-            Text("Données : ", fontSize = FontSize.sm, color = colors.textMuted)
-            LinkText(model.source)
-        }
-        Row(Modifier.padding(top = 2.dp)) {
-            Text("Licence : ", fontSize = FontSize.sm, color = colors.textMuted)
-            model.licenses.forEachIndexed { i, license ->
-                if (i > 0) Text(", ", fontSize = FontSize.sm, color = colors.textMuted)
-                LinkText(license)
-            }
-        }
-        for (link in model.editLinks) {
-            LinkText(link, Modifier.padding(top = Spacing.xs))
-        }
+        LinkButton(model.source, prefix = "Données : ")
+        for (license in model.licenses) LinkButton(license, prefix = "Licence : ")
+        for (link in model.editLinks) LinkButton(link)
     }
 }
 
+/** Lien en TextButton M3 (cible tactile ≥ 48 dp). */
 @Composable
-private fun LinkText(link: Link, modifier: Modifier = Modifier) {
+private fun LinkButton(link: Link, prefix: String = "") {
     val uriHandler = LocalUriHandler.current
-    Text(
-        link.label,
-        fontSize = FontSize.sm,
-        color = AppTheme.colors.accent,
-        textDecoration = TextDecoration.Underline,
-        modifier = modifier.clickable { runCatching { uriHandler.openUri(link.url) } },
-    )
+    val colors = AppTheme.colors
+    TextButton(onClick = { runCatching { uriHandler.openUri(link.url) } }) {
+        Text(
+            buildAnnotatedString {
+                if (prefix.isNotEmpty()) withStyle(SpanStyle(color = colors.textMuted)) { append(prefix) }
+                withStyle(SpanStyle(color = colors.accent, textDecoration = TextDecoration.Underline)) { append(link.label) }
+            },
+            fontSize = FontSize.sm,
+        )
+    }
 }

@@ -1,27 +1,37 @@
 package com.almostblue.ui.components
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import com.almostblue.ui.theme.AppTheme
-import com.almostblue.ui.theme.Spacing
 
-/** Étoile favori ★/☆ — port de spec/src/components/FavoriteButton.tsx. */
+/**
+ * Étoile de suivi (favori) : bouton bascule M3 de 48 dp.
+ * [name] nomme le secteur pour les lecteurs d'écran (« Suivre Buoux »).
+ */
 @Composable
 fun FavoriteButton(
     isFav: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    name: String? = null,
 ) {
-    Text(
-        text = if (isFav) "★" else "☆",
-        fontSize = 24.sp,
-        color = if (isFav) AppTheme.colors.warning else AppTheme.colors.textDisabled,
-        modifier = modifier
-            .clickable(onClick = onToggle)
-            .padding(horizontal = Spacing.sm),
-    )
+    val colors = AppTheme.colors
+    IconToggleButton(
+        checked = isFav,
+        onCheckedChange = { onToggle() },
+        modifier = modifier.semantics { stateDescription = if (isFav) "Suivi" else "Non suivi" },
+    ) {
+        Icon(
+            if (isFav) Icons.Filled.Star else Icons.Outlined.StarBorder,
+            contentDescription = if (name != null) "Suivre $name" else "Suivre ce secteur",
+            tint = if (isFav) colors.warning else colors.textMuted,
+        )
+    }
 }

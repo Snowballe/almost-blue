@@ -1,18 +1,18 @@
 package com.almostblue.ui.components.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +38,7 @@ import com.almostblue.notifications.ReliabilityStatus
 import com.almostblue.notifications.getReliabilityStatus
 import com.almostblue.notifications.isReliabilityOk
 import com.almostblue.notifications.openAlarmPermissionSettings
+import com.almostblue.notifications.openAppNotificationSettings
 import com.almostblue.notifications.openPowerManagerSettings
 import com.almostblue.notifications.requestBatteryOptimizationExemption
 import com.almostblue.ui.theme.AppTheme
@@ -69,7 +70,14 @@ fun ReliabilitySection() {
 
     val s = status ?: return
 
-    if (isReliabilityOk(s)) {
+    if (!s.notificationsAllowed) {
+        FixRow(
+            title = "Autoriser les notifications",
+            description = "Sans cette autorisation, aucune alerte ni résumé ne s’affiche.",
+            onFix = { openAppNotificationSettings(context) },
+        )
+    }
+    if (isReliabilityOk(s) && s.notificationsAllowed) {
         OkRow()
     } else {
         if (s.batteryOptimized) {
@@ -89,7 +97,7 @@ fun ReliabilitySection() {
         if (s.needsPowerManager) {
             FixRow(
                 title = "Démarrage automatique",
-                description = "Votre constructeur peut bloquer l’app en arrière-plan.",
+                description = "Ton constructeur peut bloquer l’app en arrière-plan.",
                 onFix = { openPowerManagerSettings(context) },
             )
         }
@@ -114,10 +122,10 @@ private fun JournalRow() {
 
     val lastCheckLabel = lastCheckMs?.let {
         formatRelativeAge(Instant.ofEpochMilli(it).toString(), System.currentTimeMillis())
-    } ?: "—"
+    } ?: "-"
     val lastDigestLabel = lastDigestMs?.let {
         DIGEST_FIRED_FORMAT.format(Instant.ofEpochMilli(it).atZone(PARIS_ZONE))
-    } ?: "—"
+    } ?: "-"
 
     Column {
         Column(
@@ -162,7 +170,7 @@ private fun OkRow() {
                 modifier = Modifier.size(18.dp),
             )
             Text(
-                "Livraison à l’heure activée — le résumé quotidien partira à l’heure choisie.",
+                "Livraison à l’heure activée : le résumé quotidien partira à l’heure choisie.",
                 fontSize = FontSize.sm,
                 color = colors.good,
                 lineHeight = 18.sp,
@@ -210,16 +218,10 @@ private fun FixRow(
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }
-            Text(
-                "Régler",
-                fontSize = FontSize.sm,
-                fontWeight = FontWeight.Medium,
-                color = colors.textPrimary,
-                modifier = Modifier
-                    .background(colors.accent, RoundedCornerShape(8.dp))
-                    .clickable(onClick = onFix)
-                    .padding(horizontal = Spacing.md, vertical = Spacing.sm),
-            )
+            Button(
+                onClick = onFix,
+                colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.white),
+            ) { Text("Régler", fontSize = FontSize.sm, fontWeight = FontWeight.Medium) }
         }
         HorizontalDivider(color = colors.border, thickness = 1.dp)
     }

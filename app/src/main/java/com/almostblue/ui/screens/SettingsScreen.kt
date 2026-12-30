@@ -1,7 +1,6 @@
 package com.almostblue.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.almostblue.AppGraph
+import com.almostblue.BuildConfig
 import com.almostblue.data.ColorScheme
 import com.almostblue.data.Settings
 import com.almostblue.domain.isDegenerate
@@ -101,7 +101,6 @@ fun SettingsScreen(settings: Settings) {
                     value = settings.digestHour,
                     onChange = { h -> scope.launch { repo.setDigestHour(h) } },
                 )
-                ReliabilitySection()
             }
             ToggleRow(
                 label = "Alertes en été",
@@ -109,6 +108,9 @@ fun SettingsScreen(settings: Settings) {
                 value = settings.notificationsInSummer,
                 onValueChange = { v -> scope.launch { repo.setNotificationsInSummer(v) } },
             )
+            // Fiabilité dès que les alertes sont actives : la permission de notifier
+            // et le travail en fond comptent aussi sans résumé quotidien.
+            ReliabilitySection()
         }
 
         // ── Saison ──
@@ -151,7 +153,7 @@ fun SettingsScreen(settings: Settings) {
                         modifier = Modifier.size(16.dp).padding(top = 1.dp),
                     )
                     Text(
-                        "Début et fin identiques — toute l'année sera considérée hors-saison.",
+                        "Début et fin identiques : toute l'année sera considérée hors-saison.",
                         fontSize = FontSize.sm,
                         color = colors.warning,
                         lineHeight = 18.sp,
@@ -163,16 +165,17 @@ fun SettingsScreen(settings: Settings) {
         }
 
         Column {
-            Text(
-                "Réinitialiser aux dates par défaut (1er nov. → 31 mars)",
-                fontSize = FontSize.sm,
-                color = colors.accent,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { scope.launch { repo.resetOffseasonDates() } }
-                    .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-            )
+            TextButton(
+                onClick = { scope.launch { repo.resetOffseasonDates() } },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.sm),
+            ) {
+                Text(
+                    "Réinitialiser aux dates par défaut (1er nov. → 31 mars)",
+                    fontSize = FontSize.sm,
+                    color = colors.accent,
+                    textAlign = TextAlign.Center,
+                )
+            }
             HorizontalDivider(color = colors.border, thickness = 1.dp)
         }
 
@@ -181,32 +184,38 @@ fun SettingsScreen(settings: Settings) {
 
         ToggleRow(
             label = "Thème clair",
-            description = "Passe à une interface claire.",
+            description = "Interface claire plutôt que sombre.",
             value = settings.colorScheme == ColorScheme.LIGHT,
             onValueChange = { v ->
                 scope.launch { repo.setColorScheme(if (v) ColorScheme.LIGHT else ColorScheme.DARK) }
             },
         )
 
-        // ── Debug ──
-        SectionHeader("Debug")
+        // ── Réinitialisation ──
+        SectionHeader("Réinitialisation")
 
-        DebugButton("Envoyer une notif de test") {
-            sendTestNotification(context)
-        }
-        DebugButton("Forcer un check météo (ignore la saison)") {
-            scope.launch {
-                graph.notificationRepo.clearScores()
-                runCatching { graph.weatherNotifier.checkAndNotify(force = true) }
-            }
-        }
-        DebugButton("Tester le digest quotidien") {
-            scope.launch {
-                runCatching { graph.weatherNotifier.sendDailyDigest(force = true) }
-            }
-        }
         DebugButton("Remettre les réglages par défaut", color = colors.danger) {
             confirmReset = true
+        }
+
+        // ── Debug (builds debug uniquement) ──
+        if (BuildConfig.DEBUG) {
+            SectionHeader("Debug")
+
+            DebugButton("Envoyer une notif de test") {
+                sendTestNotification(context)
+            }
+            DebugButton("Forcer un check météo (ignore la saison)") {
+                scope.launch {
+                    graph.notificationRepo.clearScores()
+                    runCatching { graph.weatherNotifier.checkAndNotify(force = true) }
+                }
+            }
+            DebugButton("Tester le digest quotidien") {
+                scope.launch {
+                    runCatching { graph.weatherNotifier.sendDailyDigest(force = true) }
+                }
+            }
         }
 
         // ── À propos ──
@@ -298,18 +307,13 @@ private fun DebugButton(
     onClick: () -> Unit,
 ) {
     val colors = AppTheme.colors
-    Column {
-        Text(
-            label,
-            fontSize = FontSize.sm,
-            color = color ?: colors.textMuted,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(colors.surface)
-                .clickable(onClick = onClick)
-                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-        )
+    Column(Modifier.fillMaxWidth().background(colors.surface)) {
+        TextButton(
+            onClick = onClick,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.sm),
+        ) {
+            Text(label, fontSize = FontSize.sm, color = color ?: colors.textMuted, textAlign = TextAlign.Center)
+        }
         HorizontalDivider(color = colors.border, thickness = 1.dp)
     }
 }

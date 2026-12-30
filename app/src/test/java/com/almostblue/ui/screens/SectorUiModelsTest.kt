@@ -143,15 +143,15 @@ class SectorUiModelsTest {
     @Test
     fun `messages d'erreur - limite de requetes, reseau, autre`() {
         assertEquals(
-            "Camptocamp limite le nombre de requêtes. Réessaie dans 12 s.",
+            "Camptocamp limite le nombre de requêtes. Tu peux réessayer dans 12 s.",
             camptocampErrorMessage(CamptocampRateLimitedException(12)),
         )
         assertEquals(
-            "Camptocamp limite le nombre de requêtes. Réessaie dans un instant.",
+            "Camptocamp limite le nombre de requêtes. Tu peux réessayer dans un instant.",
             camptocampErrorMessage(CamptocampRateLimitedException(null)),
         )
         assertEquals(
-            "Camptocamp est injoignable. Vérifie la connexion et réessaie.",
+            "Camptocamp est injoignable. Tu peux vérifier la connexion et réessayer.",
             camptocampErrorMessage(IOException("HTTP 503")),
         )
         assertEquals("Erreur inattendue pendant l'échange avec Camptocamp.", camptocampErrorMessage(IllegalStateException()))
@@ -208,5 +208,20 @@ class SectorUiModelsTest {
         val hits = toSearchHits(parseC2cSearch(c2cFixture("waypoints_search_buoux.json")))
         assertNull(probableSectorLabel(hits.first { it.title == "Buoux" }))
         assertEquals("secteur de Buoux", probableSectorLabel(hits.first { it.title == "Buoux - DSF" }))
+    }
+
+    // ── Coordonnées ────────────────────────────────────────────────────────────
+
+    @Test
+    fun `coordonnees - hemisphere selon le signe, valeur absolue`() {
+        assertEquals("48.7166°N, 3.8179°O", formatCoordinates(48.716648, -3.817888))
+        assertEquals("43.8297°N, 5.5803°E", formatCoordinates(43.8297, 5.5803))
+        assertEquals("33.9249°S, 18.4241°E", formatCoordinates(-33.9249, 18.4241))
+        assertEquals("0.0000°N, 0.0000°E", formatCoordinates(0.0, 0.0))
+    }
+
+    @Test
+    fun `message d'echec d'enregistrement - tutoiement, ton qui propose`() {
+        assertTrue(IMPORT_SAVE_ERROR.endsWith("Tu peux réessayer."))
     }
 }

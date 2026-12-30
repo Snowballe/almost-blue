@@ -1,5 +1,11 @@
 package com.almostblue.ui.components.settings
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -54,20 +60,27 @@ fun IntervalSelector(
                 for (interval in CHECK_INTERVALS) {
                     val active = interval == value
                     val shape = RoundedCornerShape(20.dp)
-                    Text(
-                        CHECK_INTERVAL_LABELS.getValue(interval),
-                        fontSize = FontSize.sm,
-                        fontWeight = FontWeight.Medium,
-                        color = if (active) colors.accent else colors.textMuted,
+                    // Cible de 48 dp minimum (pas de hauteur fixe) : la puce grandit avec la police.
+                    Box(
+                        contentAlignment = Alignment.Center,
                         modifier = Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .clip(shape)
                             .border(1.dp, if (active) colors.accent else colors.border, shape)
                             .background(
                                 if (active) colors.accent.copy(alpha = 0x22 / 255f) else Color.Transparent,
                                 shape,
                             )
-                            .clickable { onChange(interval) }
+                            .selectable(selected = active, role = Role.RadioButton) { onChange(interval) }
                             .padding(horizontal = 12.dp, vertical = 4.dp),
-                    )
+                    ) {
+                        Text(
+                            CHECK_INTERVAL_LABELS.getValue(interval),
+                            fontSize = FontSize.sm,
+                            fontWeight = FontWeight.Medium,
+                            color = if (active) colors.accent else colors.textMuted,
+                        )
+                    }
                 }
             }
         }

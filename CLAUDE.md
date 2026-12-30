@@ -114,5 +114,5 @@ a divergé depuis (bonus d'excellence) ; les tests font foi.
 - Kotlin idiomatique, pas de framework DI (AppGraph suffit).
 - Pas de clés/secrets dans le code (`keystore.properties` gitignoré, NE PAS régénérer).
 - Seuils et poids météo dans des constantes nommées (`ScoreWeights`), jamais inline.
-- Langue UI : français. Textes de notification = messages exacts v1.3.
+- Langue UI : français, tutoiement partout (écrans et notifications), ton qui propose plutôt qu'il n'ordonne (« Tu peux aller sur… »). Pas de tiret long (—, –) dans les textes : tiret simple, « | » ou « · ». Orientations en notation des topos (N, NE, E, SE, S, SW, W, NW).
 - Géolocalisation opt-in uniquement (v2+).

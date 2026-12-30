@@ -161,7 +161,7 @@ private fun IncompleteRow(view: ImportedSectorView, onOpenSector: (String) -> Un
             Text(view.sector.name, fontSize = FontSize.md, fontWeight = FontWeight.SemiBold, color = colors.textPrimary)
             val n = view.subSectors.size
             Text(
-                "Orientation à définir pour $n sous-secteur${if (n > 1) "s" else ""} — hors alertes d'ici là",
+                "Orientation à définir pour $n sous-secteur${if (n > 1) "s" else ""}, hors alertes d'ici là",
                 fontSize = FontSize.sm,
                 color = colors.warning,
                 modifier = Modifier.padding(top = 2.dp),
@@ -238,7 +238,8 @@ private fun SectorRow(
             FavoriteButton(
                 isFav = isFav,
                 onToggle = { onToggleFavorite(sector.id) },
-                modifier = Modifier.padding(start = Spacing.md),
+                modifier = Modifier.padding(start = Spacing.xs),
+                name = sector.name,
             )
         }
         HorizontalDivider(color = colors.border, thickness = 1.dp)

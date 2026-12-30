@@ -1,6 +1,18 @@
 package com.almostblue.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +42,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.almostblue.AppGraph
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.collectAsState
@@ -40,6 +51,7 @@ import com.almostblue.data.imported.CatalogEntry
 import kotlinx.coroutines.flow.map
 import com.almostblue.domain.Orientation
 import com.almostblue.ui.components.AttributionBlock
+import com.almostblue.ui.components.ScoreBadge
 import kotlinx.coroutines.launch
 import com.almostblue.domain.GoodWindow
 import com.almostblue.domain.WeatherForecast
@@ -50,17 +62,9 @@ import com.almostblue.domain.label
 import com.almostblue.ui.theme.AppTheme
 import com.almostblue.ui.theme.FontSize
 import com.almostblue.ui.theme.Spacing
-import com.almostblue.ui.theme.scoreGradientColor
-import com.almostblue.ui.theme.scoreOnGradientColor
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-
-private val SCORE_LABEL = mapOf(
-    WeatherScore.GOOD to "Sec",
-    WeatherScore.OK to "Incertain",
-    WeatherScore.BAD to "Humide",
-)
 
 private val WINDOW_DAY_FORMAT = DateTimeFormatter.ofPattern("EEE d", Locale.FRENCH)
 
@@ -71,7 +75,7 @@ private fun formatWindow(w: GoodWindow?): String? {
     return if (w.startHour == w.endHour) {
         "$day ${w.startHour}h"
     } else {
-        "$day ${w.startHour}h–${w.endHour}h"
+        "$day ${w.startHour}h-${w.endHour}h"
     }
 }
 
@@ -161,7 +165,7 @@ fun SectorDetailScreen(sectorId: String, onDeleted: () -> Unit) {
                 Text("Altitude : ${sector.altitude}m", fontSize = FontSize.sm, color = colors.textMuted)
             }
             Text(
-                "%.4f°N, %.4f°E".format(Locale.US, sector.latitude, sector.longitude),
+                formatCoordinates(sector.latitude, sector.longitude),
                 fontSize = FontSize.sm,
                 color = colors.textMuted,
             )
@@ -183,7 +187,7 @@ fun SectorDetailScreen(sectorId: String, onDeleted: () -> Unit) {
             ),
         ) {
             Text(
-                "Sous-secteurs — météo 72h",
+                "Sous-secteurs · météo 72h",
                 fontSize = FontSize.xs,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textMuted,
@@ -213,16 +217,11 @@ fun SectorDetailScreen(sectorId: String, onDeleted: () -> Unit) {
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(Spacing.lg),
                 )
-                Text(
-                    "Réessayer",
-                    fontSize = FontSize.sm,
-                    color = colors.textMuted,
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .border(1.dp, colors.border, RoundedCornerShape(8.dp))
-                        .clickable { request = LoadRequest(n = request.n + 1) }
-                        .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-                )
+                OutlinedButton(
+                    onClick = { request = LoadRequest(n = request.n + 1) },
+                    border = BorderStroke(1.dp, colors.border),
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                ) { Text("Réessayer", color = colors.textPrimary) }
                 SubSectorRows(sector.rows, forecast = null, onEdit = { editing = it })
             }
             is ForecastState.Ready -> SubSectorRows(sector.rows, s.forecast, onEdit = { editing = it })
@@ -230,17 +229,13 @@ fun SectorDetailScreen(sectorId: String, onDeleted: () -> Unit) {
 
         if (sector.isImported) {
             AttributionBlock(sector.attributions, Modifier.padding(top = Spacing.xl))
-            Text(
-                "Supprimer ce secteur importé",
-                fontSize = FontSize.sm,
-                color = colors.danger,
+            OutlinedButton(
+                onClick = { confirmDelete = true },
+                border = BorderStroke(1.dp, colors.danger),
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
-                    .padding(top = Spacing.xl)
-                    .border(1.dp, colors.danger, RoundedCornerShape(8.dp))
-                    .clickable { confirmDelete = true }
-                    .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-            )
+                    .padding(top = Spacing.xl),
+            ) { Text("Supprimer ce secteur importé", color = colors.danger) }
         }
     }
     }
@@ -307,29 +302,36 @@ private fun OrientationDialog(row: SubSectorRowModel, onPick: (Orientation?) -> 
         containerColor = colors.surface,
         titleContentColor = colors.textPrimary,
         textContentColor = colors.textMuted,
-        title = { Text("Orientation — ${row.name}") },
+        title = { Text("Orientation · ${row.name}") },
         text = {
             Column {
                 for (line in COMPASS.chunked(3)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         for (o in line) {
                             if (o == null) {
-                                Text("", modifier = Modifier.size(64.dp, 40.dp))
+                                Spacer(Modifier.padding(Spacing.xs).defaultMinSize(minWidth = 64.dp, minHeight = 48.dp))
                             } else {
                                 val selected = o == row.orientation
-                                Text(
-                                    o.label,
-                                    fontSize = FontSize.md,
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                    color = if (selected) colors.accent else colors.textPrimary,
-                                    textAlign = TextAlign.Center,
+                                val shape = RoundedCornerShape(8.dp)
+                                // Taille minimale (pas fixe) : tient à 200 % de police.
+                                Box(
+                                    contentAlignment = Alignment.Center,
                                     modifier = Modifier
                                         .padding(Spacing.xs)
-                                        .border(1.dp, if (selected) colors.accent else colors.border, RoundedCornerShape(8.dp))
-                                        .clickable { onPick(o) }
-                                        .padding(vertical = Spacing.sm)
-                                        .size(56.dp, 24.dp),
-                                )
+                                        .defaultMinSize(minWidth = 64.dp, minHeight = 48.dp)
+                                        .clip(shape)
+                                        .border(1.dp, if (selected) colors.accent else colors.border, shape)
+                                        .selectable(selected = selected, role = Role.RadioButton) { onPick(o) }
+                                        .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+                                ) {
+                                    Text(
+                                        o.label,
+                                        fontSize = FontSize.md,
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                        color = if (selected) colors.accent else colors.textPrimary,
+                                        textAlign = TextAlign.Center,
+                                    )
+                                }
                             }
                         }
                     }
@@ -370,9 +372,8 @@ private fun SubSectorRow(row: SubSectorRowModel, forecast: WeatherForecast?, onE
             Modifier
                 .fillMaxWidth()
                 .background(colors.surface)
-                .then(if (undefined) Modifier.border(1.dp, colors.warning) else Modifier)
-                .clickable { onEdit(row) }
-                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                .then(if (undefined) Modifier.border(1.dp, colors.warning).clickable { onEdit(row) } else Modifier)
+                .padding(start = Spacing.lg, top = Spacing.md, bottom = Spacing.md, end = Spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -387,7 +388,7 @@ private fun SubSectorRow(row: SubSectorRowModel, forecast: WeatherForecast?, onE
                 }
                 if (undefined) {
                     Text(
-                        "Orientation à définir : ne compte pas dans les alertes tant qu'elle n'est pas fixée. Touche pour la choisir.",
+                        "Orientation à définir : ne compte pas dans les alertes tant qu'elle n'est pas fixée. Tu peux toucher la ligne pour la choisir.",
                         fontSize = FontSize.sm,
                         color = colors.warning,
                         modifier = Modifier.padding(top = 2.dp),
@@ -405,7 +406,7 @@ private fun SubSectorRow(row: SubSectorRowModel, forecast: WeatherForecast?, onE
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    orientationLabel(orientation) + " ✎",
+                    orientationLabel(orientation),
                     fontSize = FontSize.sm,
                     fontWeight = if (undefined) FontWeight.SemiBold else FontWeight.Normal,
                     color = if (undefined) colors.warning else colors.textMuted,
@@ -413,28 +414,15 @@ private fun SubSectorRow(row: SubSectorRowModel, forecast: WeatherForecast?, onE
                 if (row.status == OrientationStatus.USER) {
                     Text("corrigée", fontSize = FontSize.xs, color = colors.accent)
                 }
-                if (summary != null) {
-                    Text(
-                        "${SCORE_LABEL[summary.score]} · ${"%.1f".format(Locale.FRENCH, summary.numericScore)}/10",
-                        fontSize = FontSize.sm,
-                        fontWeight = FontWeight.SemiBold,
-                        color = scoreOnGradientColor(summary.numericScore, colors),
-                        modifier = Modifier
-                            .padding(top = Spacing.xs)
-                            .background(scoreGradientColor(summary.numericScore), RoundedCornerShape(6.dp))
-                            .padding(horizontal = Spacing.sm, vertical = 3.dp),
-                    )
-                } else if (!undefined) {
-                    Text(
-                        "—",
-                        fontSize = FontSize.sm,
-                        color = colors.background,
-                        modifier = Modifier
-                            .padding(top = Spacing.xs)
-                            .background(colors.border, RoundedCornerShape(6.dp))
-                            .padding(horizontal = Spacing.sm, vertical = 3.dp),
-                    )
-                }
+                // Pas de badge pour « à définir » : aucun score possible.
+                if (!undefined) ScoreBadge(summary, Modifier.padding(top = Spacing.xs))
+            }
+            IconButton(onClick = { onEdit(row) }) {
+                Icon(
+                    Icons.Filled.Edit,
+                    contentDescription = "Modifier l'orientation de ${row.name}",
+                    tint = if (undefined) colors.warning else colors.textMuted,
+                )
             }
         }
         HorizontalDivider(color = colors.border, thickness = 1.dp)
