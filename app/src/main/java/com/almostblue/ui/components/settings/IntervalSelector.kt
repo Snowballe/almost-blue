@@ -66,7 +66,7 @@ fun IntervalSelector(
                         modifier = Modifier
                             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                             .clip(shape)
-                            .border(1.dp, if (active) colors.accent else colors.border, shape)
+                            .border(1.dp, if (active) colors.accent else colors.outline, shape)
                             .background(
                                 if (active) colors.accent.copy(alpha = 0x22 / 255f) else Color.Transparent,
                                 shape,

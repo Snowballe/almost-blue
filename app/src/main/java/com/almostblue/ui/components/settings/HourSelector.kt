@@ -78,7 +78,7 @@ private fun StepButton(label: String, description: String, onClick: () -> Unit) 
         modifier = Modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(CircleShape)
-            .border(1.dp, colors.border, CircleShape)
+            .border(1.dp, colors.outline, CircleShape)
             .clickable(onClickLabel = description, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
     ) {

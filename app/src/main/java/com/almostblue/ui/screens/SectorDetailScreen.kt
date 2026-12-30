@@ -172,7 +172,7 @@ fun SectorDetailScreen(sectorId: String, onDeleted: () -> Unit) {
             )
             if (sector.notes != null) {
                 Text(
-                    sector.notes,
+                    nbspUnits(sector.notes),
                     fontSize = FontSize.sm,
                     color = colors.textMuted,
                     modifier = Modifier.padding(top = Spacing.sm),
@@ -223,7 +223,7 @@ fun SectorDetailScreen(sectorId: String, onDeleted: () -> Unit) {
                 )
                 OutlinedButton(
                     onClick = { request = LoadRequest(n = request.n + 1) },
-                    border = BorderStroke(1.dp, colors.border),
+                    border = BorderStroke(1.dp, colors.outline),
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                 ) { Text("Réessayer", color = colors.textPrimary) }
                 SubSectorRows(sector.rows, forecast = null, showRock = commonRock == null, onEdit = { editing = it })
@@ -348,7 +348,7 @@ private fun OrientationDialog(
                                             when {
                                                 selected -> colors.accent
                                                 isSuggested -> colors.good
-                                                else -> colors.border
+                                                else -> colors.outline
                                             },
                                             shape,
                                         )
@@ -468,7 +468,7 @@ private fun SubSectorRow(
                     Text(row.rockType.label(), fontSize = FontSize.xs, color = colors.textMuted, modifier = Modifier.padding(top = Spacing.xs))
                 }
                 if (row.notes != null) {
-                    Text(row.notes, fontSize = FontSize.sm, color = colors.textMuted, modifier = Modifier.padding(top = 2.dp))
+                    Text(nbspUnits(row.notes), fontSize = FontSize.sm, color = colors.textMuted, modifier = Modifier.padding(top = 2.dp))
                 }
             }
         }

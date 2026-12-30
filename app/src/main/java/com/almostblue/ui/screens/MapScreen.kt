@@ -499,7 +499,7 @@ private fun SectorPickerSheet(
                     .fillMaxWidth()
                     .heightIn(min = 48.dp),
                 shape = RoundedCornerShape(10.dp),
-                border = BorderStroke(1.dp, colors.border),
+                border = BorderStroke(1.dp, colors.outline),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.textPrimary),
             ) {
                 Text(

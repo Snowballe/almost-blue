@@ -126,6 +126,28 @@ class SectorUiTextTest {
         assertEquals("0,5", pts(0.5))
     }
 
+    @Test
+    fun `notes - insecables entre nombre et unite, cotations et routes intactes`() {
+        assertEquals("50\u00A0m", nbspUnits("50 m"))
+        assertEquals("12\u00A0m, 5\u00A0voies 6a-7a+", nbspUnits("12 m, 5 voies 6a-7a+"))
+        assertEquals("1\u00A0voie, 2\u00A0h, 10\u00A0min, 3\u00A0km, 4\u00A0mm", nbspUnits("1 voie, 2 h, 10 min, 3 km, 4 mm"))
+        assertEquals("40\u202F% et 18\u202F°C", nbspUnits("40 % et 18 °C"))
+        assertEquals("4-8b", nbspUnits("4-8b"))
+        assertEquals("RN 165 dir. Quimper", nbspUnits("RN 165 dir. Quimper"))
+        // Mot qui commence par une unité : « 3 mois », « 2 hauteurs » restent.
+        assertEquals("3 mois, 2 hauteurs", nbspUnits("3 mois, 2 hauteurs"))
+    }
+
+    @Test
+    fun `grande police - placeholder court et seuil`() {
+        assertEquals("Rechercher un secteur", searchPlaceholder(1.0f))
+        assertEquals("Rechercher un secteur", searchPlaceholder(1.29f))
+        assertEquals("Rechercher", searchPlaceholder(1.3f))
+        assertEquals("Rechercher", searchPlaceholder(2.0f))
+        assertFalse(isLargeFont(1.15f))
+        assertTrue(isLargeFont(2.0f))
+    }
+
     // ── Orientation, roche, liste, recherche ─────────────────────────────────
 
     @Test

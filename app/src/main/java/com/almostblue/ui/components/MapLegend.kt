@@ -128,7 +128,10 @@ private fun ScoreScale() {
             Modifier
                 .fillMaxWidth()
                 .height(10.dp)
-                .clip(RoundedCornerShape(5.dp)),
+                // Contour : le segment jaune n'atteint que 1,66:1 sur la carte blanche.
+                .border(1.dp, colors.textMuted, RoundedCornerShape(5.dp))
+                .padding(1.dp)
+                .clip(RoundedCornerShape(4.dp)),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             for (band in SCORE_BANDS) {

@@ -1,5 +1,6 @@
 package com.almostblue.ui.screens
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -98,9 +99,11 @@ fun SectorListScreen(
 
     val listState = rememberLazyListState()
     // Replié en icône dès que la liste défile, pour libérer les badges de droite.
-    val fabExpanded by remember {
+    val atTop by remember {
         derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 }
     }
+    // En grande police, le FAB déplié couvre un badge dès l'ouverture : icône seule.
+    val fabExpanded = atTop && !isLargeFont(LocalDensity.current.fontScale)
 
     Box(Modifier.fillMaxSize().background(AppTheme.colors.background)) {
     Column(Modifier.fillMaxSize()) {
@@ -165,7 +168,14 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.md),
-        placeholder = { Text("Rechercher un secteur", color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        placeholder = {
+            Text(
+                searchPlaceholder(LocalDensity.current.fontScale),
+                color = colors.textMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = colors.textMuted) },
         trailingIcon = {
             if (query.isNotEmpty()) {

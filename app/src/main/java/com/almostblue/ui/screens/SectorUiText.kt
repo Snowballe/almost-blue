@@ -107,6 +107,27 @@ fun pts(value: Double): String {
 /** Signe explicite : « -2,5 », « +2 » (trait d'union ASCII, pas de tiret long). */
 fun signed(value: Double): String = (if (value < 0) "-" else "+") + pts(value)
 
+private val SPACE_BEFORE_UNIT = Regex("""(\d) (m|km|h|min|mm|voies?)\b""")
+private val SPACE_BEFORE_FINE_UNIT = Regex("""(\d) ?(%|°C)""")
+
+/**
+ * Notes affichées : espace insécable entre un nombre et son unité (« 50 m », « 5 voies »),
+ * fine insécable devant % et °C. Les cotations (« 4-8b ») et les routes (« RN 165 ») restent.
+ */
+fun nbspUnits(text: String): String = text
+    .replace(SPACE_BEFORE_UNIT) { "${it.groupValues[1]}$NBSP${it.groupValues[2]}" }
+    .replace(SPACE_BEFORE_FINE_UNIT) { "${it.groupValues[1]}$NNBSP${it.groupValues[2]}" }
+
+// ─── Grande police ───────────────────────────────────────────────────────────
+
+/** Échelle de police à partir de laquelle on raccourcit les libellés. */
+const val LARGE_FONT_SCALE = 1.3f
+
+fun isLargeFont(fontScale: Float): Boolean = fontScale >= LARGE_FONT_SCALE
+
+fun searchPlaceholder(fontScale: Float): String =
+    if (isLargeFont(fontScale)) "Rechercher" else "Rechercher un secteur"
+
 fun formatAltitude(meters: Int): String = "$meters${NBSP}m"
 
 fun percent(value: Double): String = "${pts(value)}$NNBSP%"

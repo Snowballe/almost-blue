@@ -1,5 +1,12 @@
 package com.almostblue.ui.theme
 
+import androidx.core.view.WindowCompat
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.runtime.SideEffect
+import android.content.ContextWrapper
+import android.content.Context
+import android.app.Activity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -32,7 +39,8 @@ fun AlmostBlueTheme(
             background = appColors.background,
             surface = appColors.surface,
             surfaceVariant = appColors.surfaceHigh,
-            outline = appColors.border,
+            outline = appColors.outline,
+            outlineVariant = appColors.border,
             onPrimary = appColors.white,
             onBackground = appColors.textPrimary,
             onSurface = appColors.textPrimary,
@@ -45,7 +53,8 @@ fun AlmostBlueTheme(
             background = appColors.background,
             surface = appColors.surface,
             surfaceVariant = appColors.surfaceHigh,
-            outline = appColors.border,
+            outline = appColors.outline,
+            outlineVariant = appColors.border,
             onPrimary = appColors.white,
             onBackground = appColors.textPrimary,
             onSurface = appColors.textPrimary,
@@ -54,7 +63,30 @@ fun AlmostBlueTheme(
         )
     }
 
+    // Barres système : themes.xml fige le fond sombre du démarrage, le runtime suit le thème
+    // (icônes sombres sur fond clair). Pas d'edge-to-edge : on colore seulement les barres.
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = view.context.findActivity()?.window ?: return@SideEffect
+            @Suppress("DEPRECATION")
+            window.statusBarColor = appColors.background.toArgb()
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = appColors.background.toArgb()
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = !dark
+                isAppearanceLightNavigationBars = !dark
+            }
+        }
+    }
+
     CompositionLocalProvider(LocalAppColors provides appColors) {
         MaterialTheme(colorScheme = colorScheme, content = content)
     }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

@@ -1,5 +1,7 @@
 package com.almostblue.ui.components.settings
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -38,6 +40,8 @@ fun ToggleRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(colors.surface)
+                // Toute la ligne bascule ; TalkBack fait une seule annonce (libellé + état).
+                .toggleable(value = value, enabled = enabled, role = Role.Switch, onValueChange = onValueChange)
                 .alpha(if (enabled) 1f else 0.5f)
                 .padding(horizontal = Spacing.lg, vertical = Spacing.md),
             verticalAlignment = Alignment.CenterVertically,
@@ -71,13 +75,15 @@ fun ToggleRow(
             }
             Switch(
                 checked = value,
-                onCheckedChange = onValueChange,
+                onCheckedChange = null,
                 enabled = enabled,
                 colors = SwitchDefaults.colors(
-                    checkedTrackColor = colors.accent,
+                    checkedTrackColor = colors.accentContainer,
+                    checkedThumbColor = colors.white,
+                    checkedBorderColor = colors.accentContainer,
                     uncheckedTrackColor = colors.border,
-                    checkedThumbColor = colors.textPrimary,
                     uncheckedThumbColor = colors.textPrimary,
+                    uncheckedBorderColor = colors.outline,
                 ),
             )
         }

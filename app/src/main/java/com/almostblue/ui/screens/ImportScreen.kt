@@ -336,7 +336,7 @@ private fun ErrorWithRetry(message: String, onRetry: () -> Unit) {
         Text(message, fontSize = FontSize.md, color = colors.danger, textAlign = TextAlign.Center)
         OutlinedButton(
             onClick = onRetry,
-            border = BorderStroke(1.dp, colors.border),
+            border = BorderStroke(1.dp, colors.outline),
             modifier = Modifier.padding(top = Spacing.sm),
         ) { Text("Réessayer", color = colors.accent) }
     }
@@ -350,7 +350,7 @@ internal fun fieldColors() = AppTheme.colors.let { colors ->
         focusedContainerColor = colors.surface,
         unfocusedContainerColor = colors.surface,
         focusedBorderColor = colors.accent,
-        unfocusedBorderColor = colors.border,
+        unfocusedBorderColor = colors.outline,
         cursorColor = colors.accent,
     )
 }

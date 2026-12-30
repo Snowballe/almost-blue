@@ -32,7 +32,7 @@ fun FavoriteButton(
         Icon(
             if (isFav) Icons.Filled.Star else Icons.Outlined.StarBorder,
             contentDescription = if (name != null) "Suivre les alertes ${deName(name)}" else "Suivre ce secteur",
-            tint = if (isFav) colors.warning else colors.textMuted,
+            tint = if (isFav) colors.favorite else colors.textMuted,
         )
     }
 }
