@@ -9,7 +9,7 @@ hors saison estivale.
 ## État d'avancement (v2.3 — Kotlin)
 
 - ✅ Réécriture native complète de la v1.3 RN, à parité stricte (2026-07)
-- ✅ Secteurs hardcodés (8 sites, 72 sous-secteurs) + favoris DataStore
+- ✅ Secteurs hardcodés (Bretagne + Nantes) + favoris DataStore
 - ✅ Météo pondérée par sous-secteur via Open-Meteo (orientation + `rockType`, 72h)
 - ✅ Notifications locales (transition !good → good) — validées grandeur nature sur device
 - ✅ Digest quotidien à heure configurable, alarme exacte (validé app fermée, tir à la seconde)

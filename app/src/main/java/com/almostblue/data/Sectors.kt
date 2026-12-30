@@ -13,7 +13,7 @@ import com.almostblue.domain.RockType.FAST_RESERVED
 import com.almostblue.domain.RockType.SLOW
 
 /**
- * Topos saisis à la main — transcription 1:1 de spec/src/data/sectors.ts.
+ * Topos saisis à la main (sites bretons) et sites nantais repris de Camptocamp.
  * Pas d'API secteurs, pas d'UI d'ajout. L'unicité des IDs est garantie par
  * SectorsTest (l'équivalent du sanity-check __DEV__ du TS).
  *
@@ -126,62 +126,6 @@ val sectors: List<Sector> = listOf(
     ),
 
     Sector(
-        id = "buoux",
-        name = "Falaise de Buoux",
-        latitude = 43.8297,
-        longitude = 5.379,
-        altitude = 400,
-        notes = "Calcaire classique du Luberon, voies de tous niveaux 5b-8c.",
-        subSectors = listOf(
-            SubSector("buoux-toit", "Le Toit", S, SLOW),
-            SubSector("buoux-dalle", "La Dalle", SE, SLOW),
-            SubSector("buoux-surplombs", "Les Surplombs", S, SLOW,
-                notes = "Dévers prononcé, bonne option par temps couvert."),
-        ),
-    ),
-
-    Sector(
-        id = "verdon-escalès",
-        name = "Verdon - Escalès",
-        latitude = 43.7693,
-        longitude = 6.3956,
-        altitude = 900,
-        notes = "Grand canyon calcaire, grandes voies engagées. Prévoir matériel de rappel.",
-        subSectors = listOf(
-            SubSector("verdon-luna-bong", "Luna Bong", S, SLOW),
-            SubSector("verdon-df", "Dalle du Fond", E, SLOW),
-            SubSector("verdon-rive-gauche", "Rive Gauche", N, SLOW,
-                notes = "Ambiance fraîche, séchage lent."),
-        ),
-    ),
-
-    Sector(
-        id = "calanques-morgiou",
-        name = "Calanques - Morgiou",
-        latitude = 43.2172,
-        longitude = 5.4477,
-        altitude = 0,
-        notes = "Calcaire maritime, accès à pied (1h) ou par mer. Fermeture estivale possible.",
-        subSectors = listOf(
-            SubSector("morgiou-paroi-marine", "Paroi Marine", S, SLOW),
-            SubSector("morgiou-tunnel", "Le Tunnel", W, SLOW),
-        ),
-    ),
-
-    Sector(
-        id = "galamus",
-        name = "Gorges de Galamus",
-        latitude = 42.8367,
-        longitude = 2.478,
-        altitude = 350,
-        notes = "Calcaire des Corbières, voies sportives engagées. Route étroite.",
-        subSectors = listOf(
-            SubSector("galamus-rive-droite", "Rive Droite", W, SLOW),
-            SubSector("galamus-rive-gauche", "Rive Gauche", E, SLOW),
-        ),
-    ),
-
-    Sector(
         id = "imperatrice-plougastel",
         name = "L'Impératrice",
         latitude = 48.388395,
@@ -208,6 +152,43 @@ val sectors: List<Sector> = listOf(
                 notes = "8 m, 4 voies 4-6c. Accès par le sentier contournant l'Impératrice côté sud. Vue sur la rade de Brest."),
             SubSector("imperatrice-le-fennec", "Le Fennec", NE, FAST_RESERVED,
                 notes = "12 m, 5 voies 6a-7a+. Dalle en léger dévers. Orientation NNE dans le topo → NE."),
+        ),
+    ),
+
+    // ── Nantes ── Données : camptocamp.org, CC BY-SA (sites C2C 109678 et 109702).
+    Sector(
+        id = "pont-caffino",
+        name = "Pont Caffino",
+        latitude = 47.12446,
+        longitude = -1.41792,
+        altitude = 50,
+        notes = "Gneiss, vallée de la Maine (Château-Thébaud). Une cinquantaine de voies du 3+ au 7a+ " +
+            "en rive gauche, une quinzaine du 5c/6a au 8b/b+ sur la grande falaise d'en face. " +
+            "Données : camptocamp.org, CC BY-SA.",
+        subSectors = listOf(
+            // Rive gauche de la Maine (côté NW du cours) : falaise taguée climbing:orientation=SE dans OSM,
+            // « rocher rive gauche, site école » dans Data ES.
+            SubSector("pont-caffino-rive-gauche", "Rive gauche (petite falaise)", SE, FAST,
+                notes = "Petite falaise très découpée, secteur école à l'entrée. Orientation d'après OSM."),
+            // Rive droite : falaise OSM de ~400 m dont le tracé donne une face vers ~300°, et Camptocamp liste NW.
+            SubSector("pont-caffino-grande-falaise", "Grande falaise (rive droite)", NW, FAST,
+                notes = "Près de 35 m, murs raides. Orientation d'après le tracé OSM de la falaise."),
+        ),
+    ),
+
+    Sector(
+        id = "roche-ballue",
+        name = "La Roche Ballue",
+        latitude = 47.18233,
+        longitude = -1.61831,
+        altitude = 20,
+        notes = "Gneiss, ancienne carrière à Bouguenais. Données : camptocamp.org, CC BY-SA.",
+        subSectors = listOf(
+            // Camptocamp donne N et E pour le site sans les attribuer ; OSM ne cartographie pas la paroi.
+            SubSector("roche-ballue-initiation", "Initiation", E, FAST,
+                notes = "Secteur d'initiation. Orientation estimée."),
+            SubSector("roche-ballue-dalle", "Dalle", N, FAST,
+                notes = "Dalle positive sur micro-prises. Orientation estimée."),
         ),
     ),
 )

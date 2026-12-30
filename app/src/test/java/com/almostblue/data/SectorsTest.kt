@@ -18,22 +18,22 @@ class SectorsTest {
     }
 
     @Test
-    fun `transcription complete - 8 secteurs, 72 sous-secteurs`() {
-        assertEquals(8, sectors.size)
-        assertEquals(72, sectors.sumOf { it.subSectors.size })
+    fun `sites integres - Bretagne et Nantes`() {
+        assertEquals(
+            listOf("pointe-de-primel", "ile-de-primel", "pen-hir", "imperatrice-plougastel", "pont-caffino", "roche-ballue"),
+            sectors.map { it.id },
+        )
     }
 
     @Test
-    fun `comptage par secteur identique a la spec TS`() {
+    fun `comptage par secteur, anti-oubli de transcription`() {
         val expected = mapOf(
             "pointe-de-primel" to 16,
             "ile-de-primel" to 16,
             "pen-hir" to 22,
-            "buoux" to 3,
-            "verdon-escalès" to 3,
-            "calanques-morgiou" to 2,
-            "galamus" to 2,
             "imperatrice-plougastel" to 8,
+            "pont-caffino" to 2,
+            "roche-ballue" to 2,
         )
         for (sector in sectors) {
             assertEquals("sous-secteurs de ${sector.id}", expected[sector.id], sector.subSectors.size)

@@ -8,7 +8,6 @@ import com.almostblue.data.Sector
 import com.almostblue.data.SectorsRepository
 import com.almostblue.data.SettingsRepository
 import com.almostblue.data.SubSector
-import com.almostblue.data.sectors
 import com.almostblue.domain.GoodWindow
 import com.almostblue.domain.Orientation
 import com.almostblue.domain.RockType
@@ -61,6 +60,27 @@ class WeatherNotifierTest {
         ),
     )
 
+    // Fixtures locales, indépendantes de data/Sectors.kt : Buoux = 2 orientations (S, SE),
+    // Verdon = 3 orientations (S, E, N). Les IDs et noms ne servent qu'aux assertions.
+    private val fixtureSectors = listOf(
+        Sector(
+            id = "buoux", name = "Falaise de Buoux", latitude = 43.82, longitude = 5.38,
+            subSectors = listOf(
+                SubSector("buoux-toit", "Le Toit", Orientation.S, RockType.SLOW),
+                SubSector("buoux-dalle", "La Dalle", Orientation.SE, RockType.SLOW),
+                SubSector("buoux-surplombs", "Les Surplombs", Orientation.S, RockType.SLOW),
+            ),
+        ),
+        Sector(
+            id = "verdon-escalès", name = "Verdon - Escalès", latitude = 43.77, longitude = 6.40,
+            subSectors = listOf(
+                SubSector("verdon-luna-bong", "Luna Bong", Orientation.S, RockType.SLOW),
+                SubSector("verdon-df", "Dalle du Fond", Orientation.E, RockType.SLOW),
+                SubSector("verdon-rive-gauche", "Rive Gauche", Orientation.N, RockType.SLOW),
+            ),
+        ),
+    )
+
     // Même face N en deux roches (le cas Pen-Hir : Menhir FAST vs Face nord SLOW)
     private val sectorMixedRock = Sector(
         id = "test-mixed", name = "Falaise Mixte", latitude = 44.0, longitude = 5.0,
@@ -95,7 +115,7 @@ class WeatherNotifierTest {
         var today: LocalDate = winterDay
         var summarize: Summarizer = { _, _, _, _ -> badSummary }
         var fetch: suspend (Double, Double) -> WeatherForecast = { _, _ -> emptyForecast }
-        var allSectors: List<Sector> = sectors
+        var allSectors: List<Sector> = fixtureSectors
 
         suspend fun setupDefaults() {
             sectorsRepo.toggleFavorite("buoux")
@@ -277,7 +297,7 @@ class WeatherNotifierTest {
     @Test
     fun `deux roches d'une meme face sont suivies separement`() = runTest {
         val h = Harness(this)
-        h.allSectors = sectors + sectorMixedRock
+        h.allSectors = fixtureSectors + sectorMixedRock
         h.sectorsRepo.toggleFavorite("test-mixed")
         // Seule la roche SLOW de la face N est sèche
         h.summarize = { _, orientation, rockType, _ ->
@@ -294,7 +314,7 @@ class WeatherNotifierTest {
     @Test
     fun `meme face good en deux roches - le message ne duplique pas le nom de la face`() = runTest {
         val h = Harness(this)
-        h.allSectors = sectors + sectorMixedRock
+        h.allSectors = fixtureSectors + sectorMixedRock
         h.sectorsRepo.toggleFavorite("test-mixed")
         h.summarize = { _, orientation, _, _ ->
             if (orientation == Orientation.N) goodSummary() else badSummary
@@ -308,7 +328,7 @@ class WeatherNotifierTest {
     @Test
     fun `cle legacy sans roche - pas de re-notification a la migration, scores re-ecrits au nouveau format`() = runTest {
         val h = Harness(this)
-        h.allSectors = sectors + sectorMixedRock
+        h.allSectors = fixtureSectors + sectorMixedRock
         h.sectorsRepo.toggleFavorite("test-mixed")
         // Scores persistés par l'ancien format sectorId:orientation
         h.notificationRepo.setScores(
