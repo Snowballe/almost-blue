@@ -1,0 +1,1724 @@
+{
+ "document_id": 102357,
+ "version": 9,
+ "locales": [
+  {
+   "version": 4,
+   "lang": "en",
+   "title": "Buoux",
+   "description": "Buoux is a mythical cliff that saw intense development in the late 1980's.\n\nToday still, Buoux is frequented by a climbi",
+   "summary": null,
+   "access": "8km SW of Apt, take the D943 in the direction of Buoux. A little before town, take a right toward l'Auberge des Seguins.",
+   "access_period": null,
+   "external_resources": null,
+   "topic_id": null
+  },
+  {
+   "version": 12,
+   "lang": "fr",
+   "title": "Buoux",
+   "description": "Infos et mises à jour topo sur [ce site](https://www.aptitudes-escalade.com/).\n\nFinancement participatif via l'opération",
+   "summary": "Buoux est une falaise mythique qui a connu un grand essor à la fin des années 80.\nAujourd'hui encore, Buoux est fréquenté par une faune grimpante venue de tous les horizons.\nRéputée pour son calcaire à trous, Buoux offre des voies parmi les plus belles du SE de la France : La Rose des Sables, Viol de Corbeau, La terrible Chouas ou Hazincourt !\nBuoux est un lieu de pèlerinage obligé pour qui aime la Grimpe !",
+   "access": "À 8 km au SW d'Apt, prendre la D943, puis prendre à l'E en direction de Buoux. Un peu avant Buoux, prendre à droite vers",
+   "access_period": null,
+   "external_resources": null,
+   "topic_id": 287773
+  }
+ ],
+ "quality": "medium",
+ "geometry": {
+  "version": 8,
+  "geom": "{\"type\": \"Point\", \"coordinates\": [598986.023629103, 5437942.24990086]}"
+ },
+ "waypoint_type": "climbing_outdoor",
+ "elevation": 450,
+ "height_median": 30,
+ "routes_quantity": 300,
+ "height_max": 120,
+ "climbing_outdoor_types": [
+  "single",
+  "multi"
+ ],
+ "rain_proof": "partly_protected",
+ "children_proof": "safe",
+ "rock_types": [
+  "calcaire",
+  "mollasse_calcaire"
+ ],
+ "orientations": [
+  "SE",
+  "SW",
+  "W",
+  "S"
+ ],
+ "best_periods": [
+  "dec",
+  "apr",
+  "jan",
+  "may",
+  "mar",
+  "sep",
+  "oct",
+  "nov",
+  "feb"
+ ],
+ "url": null,
+ "maps_info": null,
+ "climbing_styles": [
+  "crack_dihedral",
+  "slab",
+  "vertical",
+  "overhang"
+ ],
+ "access_time": null,
+ "climbing_rating_max": "8c+",
+ "climbing_rating_min": "4c",
+ "climbing_rating_median": "6b",
+ "height_min": 15,
+ "equipment_ratings": [
+  "P1"
+ ],
+ "available_langs": [
+  "en",
+  "fr"
+ ],
+ "associations": {
+  "waypoints": [
+   {
+    "document_id": 487572,
+    "version": 1,
+    "locales": [
+     {
+      "version": 4,
+      "lang": "fr",
+      "title": "Buoux - Parking 1",
+      "summary": null
+     }
+    ],
+    "quality": "medium",
+    "geometry": {
+     "version": 1,
+     "geom": "{\"type\": \"Point\", \"coordinates\": [598113.7240992463, 5438038.064640599]}"
+    },
+    "waypoint_type": "access",
+    "elevation": 400,
+    "public_transportation_rating": "no service",
+    "available_langs": [
+     "fr"
+    ],
+    "areas": [
+     {
+      "document_id": 14274,
+      "version": 12,
+      "locales": [
+       {
+        "version": 1,
+        "lang": "de",
+        "title": "Frankreich"
+       },
+       {
+        "version": 1,
+        "lang": "en",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "es",
+        "title": "Francia"
+       },
+       {
+        "version": 2,
+        "lang": "eu",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "it",
+        "title": "Francia"
+       },
+       {
+        "version": 3,
+        "lang": "ca",
+        "title": "França"
+       },
+       {
+        "version": 6,
+        "lang": "fr",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "zh",
+        "title": "法国"
+       },
+       {
+        "version": 1,
+        "lang": "sl",
+        "title": "Francija"
+       }
+      ],
+      "area_type": "country",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14285,
+      "version": 2,
+      "locales": [
+       {
+        "version": 2,
+        "lang": "fr",
+        "title": "Vaucluse"
+       }
+      ],
+      "area_type": "admin_limits",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14460,
+      "version": 1,
+      "locales": [
+       {
+        "version": 5,
+        "lang": "fr",
+        "title": "Luberon - Baronnies - Saoû"
+       }
+      ],
+      "area_type": "range",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     }
+    ],
+    "protected": false,
+    "type": "w",
+    "license": {
+     "id": "CC-BY-SA-3.0",
+     "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+     "attribution_url": "https://www.camptocamp.org/waypoints/history/487572/fr"
+    }
+   }
+  ],
+  "waypoint_children": [
+   {
+    "document_id": 103119,
+    "version": 4,
+    "locales": [
+     {
+      "version": 5,
+      "lang": "fr",
+      "title": "Buoux - Autoroute",
+      "summary": null,
+      "access_period": null
+     }
+    ],
+    "quality": "medium",
+    "geometry": {
+     "version": 4,
+     "geom": "{\"type\": \"Point\", \"coordinates\": [599547.853099136, 5438170.447998124]}"
+    },
+    "waypoint_type": "climbing_outdoor",
+    "elevation": 450,
+    "available_langs": [
+     "fr"
+    ],
+    "areas": [
+     {
+      "document_id": 14274,
+      "version": 12,
+      "locales": [
+       {
+        "version": 1,
+        "lang": "de",
+        "title": "Frankreich"
+       },
+       {
+        "version": 1,
+        "lang": "en",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "es",
+        "title": "Francia"
+       },
+       {
+        "version": 2,
+        "lang": "eu",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "it",
+        "title": "Francia"
+       },
+       {
+        "version": 3,
+        "lang": "ca",
+        "title": "França"
+       },
+       {
+        "version": 6,
+        "lang": "fr",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "zh",
+        "title": "法国"
+       },
+       {
+        "version": 1,
+        "lang": "sl",
+        "title": "Francija"
+       }
+      ],
+      "area_type": "country",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14285,
+      "version": 2,
+      "locales": [
+       {
+        "version": 2,
+        "lang": "fr",
+        "title": "Vaucluse"
+       }
+      ],
+      "area_type": "admin_limits",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14460,
+      "version": 1,
+      "locales": [
+       {
+        "version": 5,
+        "lang": "fr",
+        "title": "Luberon - Baronnies - Saoû"
+       }
+      ],
+      "area_type": "range",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     }
+    ],
+    "protected": false,
+    "type": "w",
+    "license": {
+     "id": "CC-BY-SA-3.0",
+     "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+     "attribution_url": "https://www.camptocamp.org/waypoints/history/103119/fr"
+    }
+   },
+   {
+    "document_id": 103120,
+    "version": 5,
+    "locales": [
+     {
+      "version": 4,
+      "lang": "fr",
+      "title": "Buoux - Barouilles",
+      "summary": null,
+      "access_period": null
+     }
+    ],
+    "quality": "medium",
+    "geometry": {
+     "version": 5,
+     "geom": "{\"type\": \"Point\", \"coordinates\": [599547.853099136, 5438170.447998124]}"
+    },
+    "waypoint_type": "climbing_outdoor",
+    "elevation": 450,
+    "available_langs": [
+     "fr"
+    ],
+    "areas": [
+     {
+      "document_id": 14274,
+      "version": 12,
+      "locales": [
+       {
+        "version": 1,
+        "lang": "de",
+        "title": "Frankreich"
+       },
+       {
+        "version": 1,
+        "lang": "en",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "es",
+        "title": "Francia"
+       },
+       {
+        "version": 2,
+        "lang": "eu",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "it",
+        "title": "Francia"
+       },
+       {
+        "version": 3,
+        "lang": "ca",
+        "title": "França"
+       },
+       {
+        "version": 6,
+        "lang": "fr",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "zh",
+        "title": "法国"
+       },
+       {
+        "version": 1,
+        "lang": "sl",
+        "title": "Francija"
+       }
+      ],
+      "area_type": "country",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14285,
+      "version": 2,
+      "locales": [
+       {
+        "version": 2,
+        "lang": "fr",
+        "title": "Vaucluse"
+       }
+      ],
+      "area_type": "admin_limits",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14460,
+      "version": 1,
+      "locales": [
+       {
+        "version": 5,
+        "lang": "fr",
+        "title": "Luberon - Baronnies - Saoû"
+       }
+      ],
+      "area_type": "range",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     }
+    ],
+    "protected": false,
+    "type": "w",
+    "license": {
+     "id": "CC-BY-SA-3.0",
+     "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+     "attribution_url": "https://www.camptocamp.org/waypoints/history/103120/fr"
+    }
+   },
+   {
+    "document_id": 103121,
+    "version": 4,
+    "locales": [
+     {
+      "version": 5,
+      "lang": "fr",
+      "title": "Buoux - Béda",
+      "summary": null,
+      "access_period": null
+     }
+    ],
+    "quality": "medium",
+    "geometry": {
+     "version": 4,
+     "geom": "{\"type\": \"Point\", \"coordinates\": [599547.853099136, 5438170.447998124]}"
+    },
+    "waypoint_type": "climbing_outdoor",
+    "elevation": 450,
+    "available_langs": [
+     "fr"
+    ],
+    "areas": [
+     {
+      "document_id": 14274,
+      "version": 12,
+      "locales": [
+       {
+        "version": 1,
+        "lang": "de",
+        "title": "Frankreich"
+       },
+       {
+        "version": 1,
+        "lang": "en",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "es",
+        "title": "Francia"
+       },
+       {
+        "version": 2,
+        "lang": "eu",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "it",
+        "title": "Francia"
+       },
+       {
+        "version": 3,
+        "lang": "ca",
+        "title": "França"
+       },
+       {
+        "version": 6,
+        "lang": "fr",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "zh",
+        "title": "法国"
+       },
+       {
+        "version": 1,
+        "lang": "sl",
+        "title": "Francija"
+       }
+      ],
+      "area_type": "country",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14285,
+      "version": 2,
+      "locales": [
+       {
+        "version": 2,
+        "lang": "fr",
+        "title": "Vaucluse"
+       }
+      ],
+      "area_type": "admin_limits",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14460,
+      "version": 1,
+      "locales": [
+       {
+        "version": 5,
+        "lang": "fr",
+        "title": "Luberon - Baronnies - Saoû"
+       }
+      ],
+      "area_type": "range",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     }
+    ],
+    "protected": false,
+    "type": "w",
+    "license": {
+     "id": "CC-BY-SA-3.0",
+     "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+     "attribution_url": "https://www.camptocamp.org/waypoints/history/103121/fr"
+    }
+   },
+   {
+    "document_id": 103122,
+    "version": 4,
+    "locales": [
+     {
+      "version": 3,
+      "lang": "fr",
+      "title": "Buoux - Béda (Terrasse)",
+      "summary": null,
+      "access_period": null
+     }
+    ],
+    "quality": "medium",
+    "geometry": {
+     "version": 4,
+     "geom": "{\"type\": \"Point\", \"coordinates\": [599547.853099136, 5438170.447998124]}"
+    },
+    "waypoint_type": "climbing_outdoor",
+    "elevation": 490,
+    "available_langs": [
+     "fr"
+    ],
+    "areas": [
+     {
+      "document_id": 14274,
+      "version": 12,
+      "locales": [
+       {
+        "version": 1,
+        "lang": "de",
+        "title": "Frankreich"
+       },
+       {
+        "version": 1,
+        "lang": "en",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "es",
+        "title": "Francia"
+       },
+       {
+        "version": 2,
+        "lang": "eu",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "it",
+        "title": "Francia"
+       },
+       {
+        "version": 3,
+        "lang": "ca",
+        "title": "França"
+       },
+       {
+        "version": 6,
+        "lang": "fr",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "zh",
+        "title": "法国"
+       },
+       {
+        "version": 1,
+        "lang": "sl",
+        "title": "Francija"
+       }
+      ],
+      "area_type": "country",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14285,
+      "version": 2,
+      "locales": [
+       {
+        "version": 2,
+        "lang": "fr",
+        "title": "Vaucluse"
+       }
+      ],
+      "area_type": "admin_limits",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14460,
+      "version": 1,
+      "locales": [
+       {
+        "version": 5,
+        "lang": "fr",
+        "title": "Luberon - Baronnies - Saoû"
+       }
+      ],
+      "area_type": "range",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     }
+    ],
+    "protected": false,
+    "type": "w",
+    "license": {
+     "id": "CC-BY-SA-3.0",
+     "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+     "attribution_url": "https://www.camptocamp.org/waypoints/history/103122/fr"
+    }
+   },
+   {
+    "document_id": 103123,
+    "version": 4,
+    "locales": [
+     {
+      "version": 5,
+      "lang": "fr",
+      "title": "Buoux - Bout du monde",
+      "summary": null,
+      "access_period": null
+     }
+    ],
+    "quality": "medium",
+    "geometry": {
+     "version": 4,
+     "geom": "{\"type\": \"Point\", \"coordinates\": [599547.853099136, 5438170.447998124]}"
+    },
+    "waypoint_type": "climbing_outdoor",
+    "elevation": 460,
+    "available_langs": [
+     "fr"
+    ],
+    "areas": [
+     {
+      "document_id": 14274,
+      "version": 12,
+      "locales": [
+       {
+        "version": 1,
+        "lang": "de",
+        "title": "Frankreich"
+       },
+       {
+        "version": 1,
+        "lang": "en",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "es",
+        "title": "Francia"
+       },
+       {
+        "version": 2,
+        "lang": "eu",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "it",
+        "title": "Francia"
+       },
+       {
+        "version": 3,
+        "lang": "ca",
+        "title": "França"
+       },
+       {
+        "version": 6,
+        "lang": "fr",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "zh",
+        "title": "法国"
+       },
+       {
+        "version": 1,
+        "lang": "sl",
+        "title": "Francija"
+       }
+      ],
+      "area_type": "country",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14285,
+      "version": 2,
+      "locales": [
+       {
+        "version": 2,
+        "lang": "fr",
+        "title": "Vaucluse"
+       }
+      ],
+      "area_type": "admin_limits",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14460,
+      "version": 1,
+      "locales": [
+       {
+        "version": 5,
+        "lang": "fr",
+        "title": "Luberon - Baronnies - Saoû"
+       }
+      ],
+      "area_type": "range",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     }
+    ],
+    "protected": false,
+    "type": "w",
+    "license": {
+     "id": "CC-BY-SA-3.0",
+     "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+     "attribution_url": "https://www.camptocamp.org/waypoints/history/103123/fr"
+    }
+   },
+   {
+    "document_id": 103124,
+    "version": 4,
+    "locales": [
+     {
+      "version": 5,
+      "lang": "fr",
+      "title": "Buoux - DSF",
+      "summary": null,
+      "access_period": null
+     }
+    ],
+    "quality": "medium",
+    "geometry": {
+     "version": 4,
+     "geom": "{\"type\": \"Point\", \"coordinates\": [598576.0339445119, 5437958.296100191]}"
+    },
+    "waypoint_type": "climbing_outdoor",
+    "elevation": 450,
+    "available_langs": [
+     "fr"
+    ],
+    "areas": [
+     {
+      "document_id": 14274,
+      "version": 12,
+      "locales": [
+       {
+        "version": 1,
+        "lang": "de",
+        "title": "Frankreich"
+       },
+       {
+        "version": 1,
+        "lang": "en",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "es",
+        "title": "Francia"
+       },
+       {
+        "version": 2,
+        "lang": "eu",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "it",
+        "title": "Francia"
+       },
+       {
+        "version": 3,
+        "lang": "ca",
+        "title": "França"
+       },
+       {
+        "version": 6,
+        "lang": "fr",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "zh",
+        "title": "法国"
+       },
+       {
+        "version": 1,
+        "lang": "sl",
+        "title": "Francija"
+       }
+      ],
+      "area_type": "country",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14285,
+      "version": 2,
+      "locales": [
+       {
+        "version": 2,
+        "lang": "fr",
+        "title": "Vaucluse"
+       }
+      ],
+      "area_type": "admin_limits",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14460,
+      "version": 1,
+      "locales": [
+       {
+        "version": 5,
+        "lang": "fr",
+        "title": "Luberon - Baronnies - Saoû"
+       }
+      ],
+      "area_type": "range",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     }
+    ],
+    "protected": false,
+    "type": "w",
+    "license": {
+     "id": "CC-BY-SA-3.0",
+     "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+     "attribution_url": "https://www.camptocamp.org/waypoints/history/103124/fr"
+    }
+   },
+   {
+    "document_id": 103125,
+    "version": 4,
+    "locales": [
+     {
+      "version": 3,
+      "lang": "fr",
+      "title": "Buoux - Dsf (Terrasse)",
+      "summary": null,
+      "access_period": null
+     }
+    ],
+    "quality": "medium",
+    "geometry": {
+     "version": 4,
+     "geom": "{\"type\": \"Point\", \"coordinates\": [599547.853099136, 5438170.447998124]}"
+    },
+    "waypoint_type": "climbing_outdoor",
+    "elevation": 490,
+    "available_langs": [
+     "fr"
+    ],
+    "areas": [
+     {
+      "document_id": 14274,
+      "version": 12,
+      "locales": [
+       {
+        "version": 1,
+        "lang": "de",
+        "title": "Frankreich"
+       },
+       {
+        "version": 1,
+        "lang": "en",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "es",
+        "title": "Francia"
+       },
+       {
+        "version": 2,
+        "lang": "eu",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "it",
+        "title": "Francia"
+       },
+       {
+        "version": 3,
+        "lang": "ca",
+        "title": "França"
+       },
+       {
+        "version": 6,
+        "lang": "fr",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "zh",
+        "title": "法国"
+       },
+       {
+        "version": 1,
+        "lang": "sl",
+        "title": "Francija"
+       }
+      ],
+      "area_type": "country",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14285,
+      "version": 2,
+      "locales": [
+       {
+        "version": 2,
+        "lang": "fr",
+        "title": "Vaucluse"
+       }
+      ],
+      "area_type": "admin_limits",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14460,
+      "version": 1,
+      "locales": [
+       {
+        "version": 5,
+        "lang": "fr",
+        "title": "Luberon - Baronnies - Saoû"
+       }
+      ],
+      "area_type": "range",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     }
+    ],
+    "protected": false,
+    "type": "w",
+    "license": {
+     "id": "CC-BY-SA-3.0",
+     "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+     "attribution_url": "https://www.camptocamp.org/waypoints/history/103125/fr"
+    }
+   },
+   {
+    "document_id": 103126,
+    "version": 4,
+    "locales": [
+     {
+      "version": 5,
+      "lang": "fr",
+      "title": "Buoux - Emoro",
+      "summary": null,
+      "access_period": null
+     }
+    ],
+    "quality": "medium",
+    "geometry": {
+     "version": 4,
+     "geom": "{\"type\": \"Point\", \"coordinates\": [599547.853099136, 5438170.447998124]}"
+    },
+    "waypoint_type": "climbing_outdoor",
+    "elevation": 450,
+    "available_langs": [
+     "fr"
+    ],
+    "areas": [
+     {
+      "document_id": 14274,
+      "version": 12,
+      "locales": [
+       {
+        "version": 1,
+        "lang": "de",
+        "title": "Frankreich"
+       },
+       {
+        "version": 1,
+        "lang": "en",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "es",
+        "title": "Francia"
+       },
+       {
+        "version": 2,
+        "lang": "eu",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "it",
+        "title": "Francia"
+       },
+       {
+        "version": 3,
+        "lang": "ca",
+        "title": "França"
+       },
+       {
+        "version": 6,
+        "lang": "fr",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "zh",
+        "title": "法国"
+       },
+       {
+        "version": 1,
+        "lang": "sl",
+        "title": "Francija"
+       }
+      ],
+      "area_type": "country",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14285,
+      "version": 2,
+      "locales": [
+       {
+        "version": 2,
+        "lang": "fr",
+        "title": "Vaucluse"
+       }
+      ],
+      "area_type": "admin_limits",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14460,
+      "version": 1,
+      "locales": [
+       {
+        "version": 5,
+        "lang": "fr",
+        "title": "Luberon - Baronnies - Saoû"
+       }
+      ],
+      "area_type": "range",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     }
+    ],
+    "protected": false,
+    "type": "w",
+    "license": {
+     "id": "CC-BY-SA-3.0",
+     "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+     "attribution_url": "https://www.camptocamp.org/waypoints/history/103126/fr"
+    }
+   },
+   {
+    "document_id": 103127,
+    "version": 4,
+    "locales": [
+     {
+      "version": 3,
+      "lang": "fr",
+      "title": "Buoux - Excalibur",
+      "summary": null,
+      "access_period": null
+     }
+    ],
+    "quality": "medium",
+    "geometry": {
+     "version": 4,
+     "geom": "{\"type\": \"Point\", \"coordinates\": [599547.853099136, 5438170.447998124]}"
+    },
+    "waypoint_type": "climbing_outdoor",
+    "elevation": 450,
+    "available_langs": [
+     "fr"
+    ],
+    "areas": [
+     {
+      "document_id": 14274,
+      "version": 12,
+      "locales": [
+       {
+        "version": 1,
+        "lang": "de",
+        "title": "Frankreich"
+       },
+       {
+        "version": 1,
+        "lang": "en",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "es",
+        "title": "Francia"
+       },
+       {
+        "version": 2,
+        "lang": "eu",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "it",
+        "title": "Francia"
+       },
+       {
+        "version": 3,
+        "lang": "ca",
+        "title": "França"
+       },
+       {
+        "version": 6,
+        "lang": "fr",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "zh",
+        "title": "法国"
+       },
+       {
+        "version": 1,
+        "lang": "sl",
+        "title": "Francija"
+       }
+      ],
+      "area_type": "country",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14285,
+      "version": 2,
+      "locales": [
+       {
+        "version": 2,
+        "lang": "fr",
+        "title": "Vaucluse"
+       }
+      ],
+      "area_type": "admin_limits",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14460,
+      "version": 1,
+      "locales": [
+       {
+        "version": 5,
+        "lang": "fr",
+        "title": "Luberon - Baronnies - Saoû"
+       }
+      ],
+      "area_type": "range",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     }
+    ],
+    "protected": false,
+    "type": "w",
+    "license": {
+     "id": "CC-BY-SA-3.0",
+     "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+     "attribution_url": "https://www.camptocamp.org/waypoints/history/103127/fr"
+    }
+   },
+   {
+    "document_id": 103387,
+    "version": 4,
+    "locales": [
+     {
+      "version": 8,
+      "lang": "fr",
+      "title": "Buoux - Secteur Nombril",
+      "summary": null,
+      "access_period": null
+     }
+    ],
+    "quality": "medium",
+    "geometry": {
+     "version": 4,
+     "geom": "{\"type\": \"Point\", \"coordinates\": [599547.853099136, 5438170.447998124]}"
+    },
+    "waypoint_type": "climbing_outdoor",
+    "elevation": 500,
+    "available_langs": [
+     "fr"
+    ],
+    "areas": [
+     {
+      "document_id": 14274,
+      "version": 12,
+      "locales": [
+       {
+        "version": 1,
+        "lang": "de",
+        "title": "Frankreich"
+       },
+       {
+        "version": 1,
+        "lang": "en",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "es",
+        "title": "Francia"
+       },
+       {
+        "version": 2,
+        "lang": "eu",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "it",
+        "title": "Francia"
+       },
+       {
+        "version": 3,
+        "lang": "ca",
+        "title": "França"
+       },
+       {
+        "version": 6,
+        "lang": "fr",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "zh",
+        "title": "法国"
+       },
+       {
+        "version": 1,
+        "lang": "sl",
+        "title": "Francija"
+       }
+      ],
+      "area_type": "country",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14285,
+      "version": 2,
+      "locales": [
+       {
+        "version": 2,
+        "lang": "fr",
+        "title": "Vaucluse"
+       }
+      ],
+      "area_type": "admin_limits",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14460,
+      "version": 1,
+      "locales": [
+       {
+        "version": 5,
+        "lang": "fr",
+        "title": "Luberon - Baronnies - Saoû"
+       }
+      ],
+      "area_type": "range",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     }
+    ],
+    "protected": false,
+    "type": "w",
+    "license": {
+     "id": "CC-BY-SA-3.0",
+     "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+     "attribution_url": "https://www.camptocamp.org/waypoints/history/103387/fr"
+    }
+   },
+   {
+    "document_id": 659792,
+    "version": 1,
+    "locales": [
+     {
+      "version": 2,
+      "lang": "fr",
+      "title": "Buoux - Aiguebrun",
+      "summary": null,
+      "access_period": null
+     }
+    ],
+    "quality": "medium",
+    "geometry": {
+     "version": 1,
+     "geom": "{\"type\": \"Point\", \"coordinates\": [598610.3203476758, 5437974.342327478]}"
+    },
+    "waypoint_type": "climbing_outdoor",
+    "elevation": 450,
+    "available_langs": [
+     "fr"
+    ],
+    "areas": [
+     {
+      "document_id": 14274,
+      "version": 12,
+      "locales": [
+       {
+        "version": 1,
+        "lang": "de",
+        "title": "Frankreich"
+       },
+       {
+        "version": 1,
+        "lang": "en",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "es",
+        "title": "Francia"
+       },
+       {
+        "version": 2,
+        "lang": "eu",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "it",
+        "title": "Francia"
+       },
+       {
+        "version": 3,
+        "lang": "ca",
+        "title": "França"
+       },
+       {
+        "version": 6,
+        "lang": "fr",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "zh",
+        "title": "法国"
+       },
+       {
+        "version": 1,
+        "lang": "sl",
+        "title": "Francija"
+       }
+      ],
+      "area_type": "country",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14285,
+      "version": 2,
+      "locales": [
+       {
+        "version": 2,
+        "lang": "fr",
+        "title": "Vaucluse"
+       }
+      ],
+      "area_type": "admin_limits",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14460,
+      "version": 1,
+      "locales": [
+       {
+        "version": 5,
+        "lang": "fr",
+        "title": "Luberon - Baronnies - Saoû"
+       }
+      ],
+      "area_type": "range",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     }
+    ],
+    "protected": false,
+    "type": "w",
+    "license": {
+     "id": "CC-BY-SA-3.0",
+     "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+     "attribution_url": "https://www.camptocamp.org/waypoints/history/659792/fr"
+    }
+   },
+   {
+    "document_id": 1297017,
+    "version": 3,
+    "locales": [
+     {
+      "version": 8,
+      "lang": "fr",
+      "title": "Buoux - Face Ouest",
+      "summary": null,
+      "access_period": null
+     }
+    ],
+    "quality": "draft",
+    "geometry": {
+     "version": 1,
+     "geom": "{\"type\": \"Point\", \"coordinates\": [598328.2707605669, 5438356.678965205]}"
+    },
+    "waypoint_type": "climbing_outdoor",
+    "elevation": 450,
+    "available_langs": [
+     "fr"
+    ],
+    "areas": [
+     {
+      "document_id": 14274,
+      "version": 12,
+      "locales": [
+       {
+        "version": 1,
+        "lang": "de",
+        "title": "Frankreich"
+       },
+       {
+        "version": 1,
+        "lang": "en",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "es",
+        "title": "Francia"
+       },
+       {
+        "version": 2,
+        "lang": "eu",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "it",
+        "title": "Francia"
+       },
+       {
+        "version": 3,
+        "lang": "ca",
+        "title": "França"
+       },
+       {
+        "version": 6,
+        "lang": "fr",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "zh",
+        "title": "法国"
+       },
+       {
+        "version": 1,
+        "lang": "sl",
+        "title": "Francija"
+       }
+      ],
+      "area_type": "country",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14285,
+      "version": 2,
+      "locales": [
+       {
+        "version": 2,
+        "lang": "fr",
+        "title": "Vaucluse"
+       }
+      ],
+      "area_type": "admin_limits",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14460,
+      "version": 1,
+      "locales": [
+       {
+        "version": 5,
+        "lang": "fr",
+        "title": "Luberon - Baronnies - Saoû"
+       }
+      ],
+      "area_type": "range",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     }
+    ],
+    "protected": false,
+    "type": "w",
+    "license": {
+     "id": "CC-BY-SA-3.0",
+     "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+     "attribution_url": "https://www.camptocamp.org/waypoints/history/1297017/fr"
+    }
+   }
+  ]
+ },
+ "maps": [
+  {
+   "document_id": 105616,
+   "version": 2,
+   "locales": [
+    {
+     "version": 2,
+     "lang": "fr",
+     "title": "Apt - PNR du Luberon"
+    }
+   ],
+   "editor": "IGN",
+   "code": "3242OT",
+   "available_langs": null,
+   "protected": false,
+   "type": "m"
+  }
+ ],
+ "areas": [
+  {
+   "document_id": 14274,
+   "version": 12,
+   "locales": [
+    {
+     "version": 1,
+     "lang": "de",
+     "title": "Frankreich"
+    },
+    {
+     "version": 1,
+     "lang": "en",
+     "title": "France"
+    },
+    {
+     "version": 1,
+     "lang": "es",
+     "title": "Francia"
+    },
+    {
+     "version": 2,
+     "lang": "eu",
+     "title": "France"
+    },
+    {
+     "version": 1,
+     "lang": "it",
+     "title": "Francia"
+    },
+    {
+     "version": 3,
+     "lang": "ca",
+     "title": "França"
+    },
+    {
+     "version": 6,
+     "lang": "fr",
+     "title": "France"
+    },
+    {
+     "version": 1,
+     "lang": "zh",
+     "title": "法国"
+    },
+    {
+     "version": 1,
+     "lang": "sl",
+     "title": "Francija"
+    }
+   ],
+   "area_type": "country",
+   "available_langs": null,
+   "protected": false,
+   "type": "a"
+  },
+  {
+   "document_id": 14285,
+   "version": 2,
+   "locales": [
+    {
+     "version": 2,
+     "lang": "fr",
+     "title": "Vaucluse"
+    }
+   ],
+   "area_type": "admin_limits",
+   "available_langs": null,
+   "protected": false,
+   "type": "a"
+  },
+  {
+   "document_id": 14460,
+   "version": 1,
+   "locales": [
+    {
+     "version": 5,
+     "lang": "fr",
+     "title": "Luberon - Baronnies - Saoû"
+    }
+   ],
+   "area_type": "range",
+   "available_langs": null,
+   "protected": false,
+   "type": "a"
+  }
+ ],
+ "protected": false,
+ "type": "w",
+ "license": {
+  "id": "CC-BY-SA-3.0",
+  "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "attribution_url": "https://www.camptocamp.org/waypoints/history/102357/en"
+ }
+}

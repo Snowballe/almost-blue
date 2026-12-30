@@ -1,0 +1,33 @@
+[
+  {
+    "id": 11, "crag_id": 3, "name": "Grande falaise", "app_path": "/crag-sectors/11/grande-falaise",
+    "slug_name": "grande-falaise", "description": "Grandes voies, attention à la marée.",
+    "rain": "exposed", "sun": "afternoon", "latitude": "48.258900", "longitude": "-4.624700", "elevation": null,
+    "north": false, "north_east": false, "east": false, "south_east": false,
+    "south": false, "south_west": true, "west": true, "north_west": false,
+    "ascents_count": 0, "ascent_users_count": 0,
+    "routes_figures": { "count": 2, "grade": { "min_value": 20, "max_value": 34, "max_text": "6c", "min_text": "4a" } },
+    "photo": { "id": null, "attachments": { "picture": null } },
+    "crag": { "id": 3, "name": "Pointe de Pen-Hir" }
+  },
+  {
+    "id": 12, "crag_id": 3, "name": "Menhir", "app_path": "/crag-sectors/12/menhir",
+    "slug_name": "menhir", "description": "",
+    "rain": null, "sun": null, "latitude": null, "longitude": null, "elevation": null,
+    "north": true, "north_east": false, "east": false, "south_east": false,
+    "south": false, "south_west": false, "west": false, "north_west": false,
+    "ascents_count": 0, "ascent_users_count": 0,
+    "routes_figures": { "count": 1, "grade": { "min_value": null, "max_value": null, "max_text": null, "min_text": null } },
+    "photo": { "id": null, "attachments": { "picture": null } }
+  },
+  {
+    "id": 13, "crag_id": 3, "name": "Sans face", "app_path": "/crag-sectors/13/sans-face",
+    "slug_name": "sans-face", "description": null,
+    "rain": null, "sun": null, "latitude": null, "longitude": null, "elevation": null,
+    "north": null, "north_east": null, "east": null, "south_east": null,
+    "south": null, "south_west": null, "west": null, "north_west": null,
+    "ascents_count": 0, "ascent_users_count": 0,
+    "routes_figures": { "count": 0, "grade": { "min_value": null, "max_value": null, "max_text": null, "min_text": null } },
+    "photo": { "id": null, "attachments": { "picture": null } }
+  }
+]

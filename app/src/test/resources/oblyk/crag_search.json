@@ -1,0 +1,25 @@
+{
+  "data": [
+    {
+      "id": "5",
+      "type": "crag",
+      "attributes": {
+        "id": 5, "name": "Buoux", "app_path": "/crags/5/buoux", "grade_protection_level": 1,
+        "slug_name": "buoux", "latitude": "43.827200", "longitude": "5.385800",
+        "rain": "protected", "sun": "sunny_all_day",
+        "sport_climbing": true, "bouldering": false, "multi_pitch": false, "trad_climbing": false,
+        "aid_climbing": false, "deep_water": false, "via_ferrata": false,
+        "north": false, "north_east": false, "east": false, "south_east": true,
+        "south": true, "south_west": false, "west": false, "north_west": false,
+        "summer": false, "autumn": true, "winter": true, "spring": true,
+        "elevation": "420.0", "code_country": "fr", "country": "France", "city": "Buoux",
+        "region": "Vaucluse", "rocks": ["limestone"], "crag_routes_count": 0,
+        "follows_count": 0, "ascents_count": 0, "ascent_users_count": 0,
+        "approaches": { "min_time": null, "max_time": null },
+        "routes_figures": { "route_count": 0, "grade": { "min_value": null, "max_value": null, "max_text": null, "min_text": null } }
+      }
+    }
+  ],
+  "meta": { "query": "buoux", "current_page": 1, "total_pages": 1, "total_count": 1, "next_page": null, "prev_page": null },
+  "json_type": "jsonapi.org"
+}
