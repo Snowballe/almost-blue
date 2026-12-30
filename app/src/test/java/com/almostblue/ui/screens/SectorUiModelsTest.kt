@@ -76,7 +76,7 @@ class SectorUiModelsTest {
         assertEquals(OrientationStatus.USER, ouest.status)
         assertEquals("Revenir à la source (à définir)", resetToSourceLabel(ouest))
         val auto = d.rows.first { it.id == autorouteId }
-        assertEquals("Revenir à la source (↓ S)", resetToSourceLabel(auto))
+        assertEquals("Revenir à la source (S)", resetToSourceLabel(auto))
         assertEquals(0, d.undefinedCount)
     }
 
@@ -92,7 +92,7 @@ class SectorUiModelsTest {
         assertEquals(Orientation.NW, row.orientation)
         assertEquals(Orientation.W, row.sourceOrientation)
         assertEquals(OrientationStatus.USER, row.status)
-        assertEquals("Revenir à la source (← W)", resetToSourceLabel(row))
+        assertEquals("Revenir à la source (W)", resetToSourceLabel(row))
     }
 
     @Test
@@ -133,11 +133,11 @@ class SectorUiModelsTest {
     @Test
     fun `apercu - orientation ou a definir, roche`() {
         val rows = previewRows(buoux)
-        val auto = rows.first { it.orientation == "↓ S" }
-        assertEquals(RockType.SLOW.label(), auto.rock)
+        val auto = rows.first { it.orientation == Orientation.S }
+        assertEquals(RockType.SLOW, auto.rockType)
         assertEquals(false, auto.undefined)
         val ouest = rows.single { it.undefined }
-        assertEquals("à définir", ouest.orientation)
+        assertNull(ouest.orientation)
     }
 
     @Test
@@ -171,6 +171,8 @@ class SectorUiModelsTest {
         assertEquals("https://www.camptocamp.org/waypoints/history/102357/en", m.source.url)
         assertEquals(listOf(Link("CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0/")), m.licenses)
         assertEquals(3, m.editLinks.size)
+        assertEquals(m.editLinks[0], m.siteEditLink)
+        assertEquals(2, m.sectorEditLinks.size)
         assertEquals(Link("Modifier « Buoux » sur Camptocamp", "https://www.camptocamp.org/waypoints/102357"), m.editLinks[0])
     }
 

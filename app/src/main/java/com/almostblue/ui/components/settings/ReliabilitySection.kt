@@ -220,7 +220,7 @@ private fun FixRow(
             }
             Button(
                 onClick = onFix,
-                colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.white),
+                colors = ButtonDefaults.buttonColors(containerColor = colors.accentContainer, contentColor = colors.white),
             ) { Text("Régler", fontSize = FontSize.sm, fontWeight = FontWeight.Medium) }
         }
         HorizontalDivider(color = colors.border, thickness = 1.dp)

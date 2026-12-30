@@ -48,6 +48,7 @@ import com.almostblue.AppGraph
 import com.almostblue.data.camptocamp.C2cSearchHit
 import com.almostblue.data.imported.ImportedSector
 import com.almostblue.ui.components.AttributionBlock
+import com.almostblue.ui.components.OrientationLabel
 import com.almostblue.ui.components.settings.SectionHeader
 import com.almostblue.ui.theme.AppTheme
 import com.almostblue.ui.theme.FontSize
@@ -135,10 +136,10 @@ fun ImportScreen(onOpenSite: (Long) -> Unit) {
             onClick = { submit() },
             enabled = query.isNotBlank() && search != SearchState.Loading,
             colors = ButtonDefaults.buttonColors(
-                containerColor = colors.accent,
+                containerColor = colors.accentContainer,
                 contentColor = colors.white,
                 disabledContainerColor = colors.surfaceHigh,
-                disabledContentColor = colors.textDisabled,
+                disabledContentColor = colors.textMuted,
             ),
             modifier = Modifier
                 .fillMaxWidth()
@@ -181,16 +182,7 @@ private fun SiteRow(hit: C2cSearchHit, onClick: () -> Unit) {
                 fontWeight = FontWeight.SemiBold,
                 color = colors.textPrimary,
             )
-            val details = listOfNotNull(hit.region, hit.summary.elevation?.let { "${it}m" })
-            if (details.isNotEmpty()) {
-                Text(
-                    details.joinToString(" · "),
-                    fontSize = FontSize.sm,
-                    color = colors.textMuted,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-            }
-            probableSectorLabel(hit)?.let {
+            searchHitSubtitle(hit)?.let {
                 Text(it, fontSize = FontSize.sm, color = colors.textMuted, modifier = Modifier.padding(top = 2.dp))
             }
         }
@@ -228,12 +220,18 @@ fun SitePreviewScreen(siteId: Long, onImported: (String) -> Unit) {
             is PreviewState.Ready -> {
                 val sector = s.sector
                 val rows = remember(sector) { previewRows(sector) }
+                val commonRock = remember(rows) { commonRockType(rows.map { it.rockType }) }
                 val alreadyImported = importedIds.any { it.id == sector.id }
                 LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = Spacing.lg)) {
                     item {
                         Column(Modifier.fillMaxWidth().background(colors.surface).padding(Spacing.lg)) {
                             Text(sector.name, fontSize = FontSize.lg, fontWeight = FontWeight.SemiBold, color = colors.textPrimary)
-                            sector.altitude?.let { Text("Altitude : ${it}m", fontSize = FontSize.sm, color = colors.textMuted) }
+                            sector.altitude?.let {
+                                Text("Altitude : ${formatAltitude(it)}", fontSize = FontSize.sm, color = colors.textMuted)
+                            }
+                            commonRock?.let {
+                                Text(it.label(), fontSize = FontSize.sm, color = colors.textMuted, modifier = Modifier.padding(top = 2.dp))
+                            }
                             val undefined = rows.count { it.undefined }
                             if (undefined > 0) {
                                 Text(
@@ -248,7 +246,7 @@ fun SitePreviewScreen(siteId: Long, onImported: (String) -> Unit) {
                         }
                     }
                     item { SectionHeader(countOf(rows.size, "sous-secteur")) }
-                    items(rows.size) { i -> PreviewRowItem(rows[i]) }
+                    items(rows.size) { i -> PreviewRowItem(rows[i], showRock = commonRock == null) }
                     item { AttributionBlock(sector.attributions, Modifier.padding(top = Spacing.lg)) }
                 }
                 importError?.let {
@@ -278,7 +276,7 @@ fun SitePreviewScreen(siteId: Long, onImported: (String) -> Unit) {
                         }
                     },
                     enabled = !importing,
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.white),
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.accentContainer, contentColor = colors.white),
                     modifier = Modifier.fillMaxWidth().padding(Spacing.lg),
                 ) { Text(if (alreadyImported) "Mettre à jour l'import" else "Importer") }
             }
@@ -287,7 +285,7 @@ fun SitePreviewScreen(siteId: Long, onImported: (String) -> Unit) {
 }
 
 @Composable
-private fun PreviewRowItem(row: PreviewRow) {
+private fun PreviewRowItem(row: PreviewRow, showRock: Boolean) {
     val colors = AppTheme.colors
     Column {
         Row(
@@ -299,13 +297,14 @@ private fun PreviewRowItem(row: PreviewRow) {
         ) {
             Column(Modifier.weight(1f)) {
                 Text(row.name, fontSize = FontSize.md, color = colors.textPrimary)
-                Text(row.rock, fontSize = FontSize.sm, color = colors.textMuted, modifier = Modifier.padding(top = 2.dp))
+                if (showRock) {
+                    Text(row.rockType.label(), fontSize = FontSize.sm, color = colors.textMuted, modifier = Modifier.padding(top = 2.dp))
+                }
             }
-            Text(
+            OrientationLabel(
                 row.orientation,
-                fontSize = FontSize.sm,
-                fontWeight = if (row.undefined) FontWeight.SemiBold else FontWeight.Normal,
                 color = if (row.undefined) colors.warning else colors.textMuted,
+                fontWeight = if (row.undefined) FontWeight.SemiBold else FontWeight.Normal,
             )
         }
         HorizontalDivider(color = colors.border, thickness = 1.dp)

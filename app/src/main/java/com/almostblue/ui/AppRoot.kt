@@ -6,8 +6,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.Snackbar
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material.icons.filled.CloudDownload
 import android.Manifest
 import android.app.NotificationManager
 import android.content.pm.PackageManager
@@ -150,17 +148,6 @@ private fun MainNavigation(settings: Settings) {
                 )
             }
         },
-        floatingActionButton = {
-            if (currentRoute == "sectors") {
-                ExtendedFloatingActionButton(
-                    onClick = { navController.navigate("import") },
-                    containerColor = colors.accent,
-                    contentColor = colors.white,
-                    icon = { Icon(Icons.Filled.CloudDownload, contentDescription = null) },
-                    text = { Text("Importer") },
-                )
-            }
-        },
         topBar = {
             when {
                 currentRoute == "settings" -> AppTopBar("Réglages")
@@ -194,8 +181,8 @@ private fun MainNavigation(settings: Settings) {
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = colors.accent,
                                 selectedTextColor = colors.accent,
-                                unselectedIconColor = colors.textDisabled,
-                                unselectedTextColor = colors.textDisabled,
+                                unselectedIconColor = colors.textMuted,
+                                unselectedTextColor = colors.textMuted,
                                 indicatorColor = colors.surfaceHigh,
                             ),
                         )
@@ -221,6 +208,7 @@ private fun MainNavigation(settings: Settings) {
                     onToggleFavorite = { id -> scope.launch { graph.sectorsRepo.toggleFavorite(id) } },
                     onOpenSector = { id -> navController.navigate("sector/$id") },
                     loadForecast = { sector -> graph.openMeteo.getCachedForecast(sector.latitude, sector.longitude) },
+                    onImport = { navController.navigate("import") },
                 )
             }
             composable("map") {

@@ -1,7 +1,12 @@
 package com.almostblue.ui.screens
 
 import com.almostblue.data.Sector
+import com.almostblue.data.camptocamp.C2cSearchHit
 import com.almostblue.domain.GoodWindow
+import com.almostblue.domain.Orientation
+import com.almostblue.domain.RockType
+import com.almostblue.domain.label
+import com.almostblue.domain.normalizeForSearch
 import com.almostblue.domain.ScoreWeights
 import com.almostblue.domain.SubSectorSummary
 import com.almostblue.domain.WeatherForecast
@@ -85,7 +90,13 @@ fun sectorOutlook(
     )
 }
 
-// ─── Explication du score ────────────────────────────────────────────────────
+// ─── Nombres et unités ───────────────────────────────────────────────────────
+
+/** Espace insécable, entre un nombre et son unité (« 80 m »). */
+const val NBSP = '\u00A0'
+
+/** Espace fine insécable, devant %, °C et km/h (« 40 % »). */
+const val NNBSP = '\u202F'
 
 /** 2.5 → « 2,5 », 2.0 → « 2 », signe retiré. */
 fun pts(value: Double): String {
@@ -93,28 +104,113 @@ fun pts(value: Double): String {
     return if (a == Math.floor(a)) a.toLong().toString() else "%.1f".format(Locale.FRENCH, a)
 }
 
-/** Lignes de la feuille « Comment est calculé le score ? », valeurs tirées de [ScoreWeights]. */
-fun scoreExplanationLines(): List<String> = with(ScoreWeights) {
+/** Signe explicite : « -2,5 », « +2 » (trait d'union ASCII, pas de tiret long). */
+fun signed(value: Double): String = (if (value < 0) "-" else "+") + pts(value)
+
+fun formatAltitude(meters: Int): String = "$meters${NBSP}m"
+
+fun percent(value: Double): String = "${pts(value)}$NNBSP%"
+
+fun celsius(value: Double): String = "${pts(value)}$NNBSP°C"
+
+fun kmh(value: Double): String = "${pts(value)}${NNBSP}km/h"
+
+// ─── Explication du score ────────────────────────────────────────────────────
+
+/** Une puce de la feuille d'explication : [label] en gras, puis [text]. */
+data class ExplanationLine(val label: String, val text: String)
+
+/** Puces chiffrées de « Comment est calculé le score ? », valeurs tirées de [ScoreWeights]. */
+fun scoreExplanationLines(): List<ExplanationLine> = with(ScoreWeights) {
     listOf(
-        "Pluie : chaque mm/h de pluie retire ${pts(PRECIP_ACTIVE_PER_MM)} points, une probabilité de pluie " +
-            "de ${pts(PRECIP_PROB_WARN_THRESHOLD)} % ou plus en retire ${pts(PRECIP_PROB_WARN)}, " +
-            "${pts(PRECIP_PROB_HIGH_THRESHOLD)} % ou plus ${pts(PRECIP_PROB_HIGH)}. Orages, neige et fortes " +
-            "averses pèsent plus lourd.",
-        "Pluie récente : sur une roche à séchage rapide (granite), ${pts(RECENT_RAIN_PER_MM_FAST)} point par mm " +
-            "des dernières heures ; à séchage lent (calcaire), ${pts(RECENT_RAIN_PER_MM_SLOW)} par mm de la " +
-            "dernière journée. Le grès et les roches fragiles humides prennent ${pts(FAST_RESERVED_PENALTY)} " +
-            "point de réserve en plus après toute pluie de la journée.",
-        "Température : le froid sec gêne peu (${pts(TEMP_COLD_PER_DEG)} point par degré sous le seuil). " +
-            "Le seuil est plus haut pour une face nord, plus bas pour une face sud.",
-        "Vent : un vent de face sèche la paroi (+${pts(WIND_DRYING_BONUS)} point, et il efface le malus de " +
-            "pluie récente). Au-delà de ${pts(WIND_STRONG_THRESHOLD)} km/h, ${pts(WIND_STRONG_PENALTY)} point.",
-        "Conditions excellentes : sans aucun malus et sur roche sèche, +${pts(DRY_STREAK_BONUS)} points, et " +
-            "+${pts(TEMP_IDEAL_BONUS)} si la température est idéale pour l'adhérence " +
-            "(${pts(TEMP_IDEAL_MIN)} à ${pts(TEMP_IDEAL_MAX)} °C, décalés selon l'orientation).",
-        "Seuils : le score part de ${pts(BASE)} sur 10. ${pts(THRESHOLD_GOOD)} et plus : grimpable ; " +
-            "de ${pts(THRESHOLD_OK)} à ${pts(THRESHOLD_GOOD)} : incertain ; en dessous : défavorable.",
+        ExplanationLine(
+            "Pluie",
+            "${signed(PRECIP_ACTIVE_PER_MM)}${NBSP}points par mm/h. Probabilité de pluie : " +
+                "${signed(PRECIP_PROB_WARN)} dès ${percent(PRECIP_PROB_WARN_THRESHOLD)}, " +
+                "${signed(PRECIP_PROB_HIGH)} dès ${percent(PRECIP_PROB_HIGH_THRESHOLD)}. " +
+                "Orage ${signed(WMO_STORM_PENALTY)}, neige ${signed(WMO_SNOW_PENALTY)}, " +
+                "forte averse ${signed(WMO_HEAVY_RAIN_PENALTY)}.",
+        ),
+        ExplanationLine(
+            "Pluie récente",
+            "séchage rapide (granite) ${signed(RECENT_RAIN_PER_MM_FAST)} par mm des dernières heures, " +
+                "séchage lent (calcaire) ${signed(RECENT_RAIN_PER_MM_SLOW)} par mm de la dernière journée. " +
+                "Grès et roches fragiles humides : ${signed(FAST_RESERVED_PENALTY)} de réserve en plus " +
+                "après toute pluie de la journée.",
+        ),
+        ExplanationLine(
+            "Température",
+            "${signed(-TEMP_COLD_PER_DEG)} par degré sous le seuil de froid. Le seuil est plus haut " +
+                "pour une face nord, plus bas pour une face sud.",
+        ),
+        ExplanationLine(
+            "Vent",
+            "${signed(WIND_DRYING_BONUS)} avec un vent de face qui sèche la paroi (il efface aussi le malus " +
+                "de pluie récente), ${signed(WIND_STRONG_PENALTY)} au-delà de ${kmh(WIND_STRONG_THRESHOLD)}.",
+        ),
+        ExplanationLine(
+            "Conditions excellentes",
+            "${signed(DRY_STREAK_BONUS)} sans aucun malus sur roche sèche, ${signed(TEMP_IDEAL_BONUS)} de plus " +
+                "entre ${pts(TEMP_IDEAL_MIN)} et ${celsius(TEMP_IDEAL_MAX)} (décalés selon l'orientation).",
+        ),
+        ExplanationLine(
+            "Seuils",
+            "le score part de ${pts(BASE)}/10. ${pts(THRESHOLD_GOOD)} et plus : grimpable ; " +
+                "de ${pts(THRESHOLD_OK)} à ${pts(THRESHOLD_GOOD)} : incertain ; en dessous : défavorable.",
+        ),
     )
 }
+
+// ─── Orientation : suggestion d'après le nom ─────────────────────────────────
+
+private val CARDINAL_WORDS: List<Pair<Regex, Orientation>> = listOf(
+    "nord[- ]?est" to Orientation.NE,
+    "nord[- ]?ouest" to Orientation.NW,
+    "sud[- ]?est" to Orientation.SE,
+    "sud[- ]?ouest" to Orientation.SW,
+    "nord" to Orientation.N,
+    "sud" to Orientation.S,
+    "est" to Orientation.E,
+    "ouest" to Orientation.W,
+).map { (pattern, o) -> Regex("(?<![\\p{L}])$pattern(?![\\p{L}])") to o }
+
+/**
+ * Orientation suggérée par le nom (« Face Ouest » → W, « Pilier Sud-Est » → SE) ; null
+ * sinon. Composés d'abord ; insensible à la casse et aux accents. Une suggestion, jamais
+ * appliquée d'office.
+ */
+fun suggestOrientation(name: String): Orientation? {
+    val n = normalizeForSearch(name)
+    return CARDINAL_WORDS.firstOrNull { (re, _) -> re.containsMatchIn(n) }?.second
+}
+
+/** Texte « source » de la rose des orientations. */
+fun sourceOrientationText(source: Orientation?, isImported: Boolean): String = when {
+    source == null && isImported -> "Camptocamp ne donne pas d'orientation"
+    source == null -> "Le topo ne donne pas d'orientation"
+    isImported -> "Orientation Camptocamp : ${source.label}"
+    else -> "Orientation du topo : ${source.label}"
+}
+
+// ─── Roche ───────────────────────────────────────────────────────────────────
+
+/** Roche commune à toutes les lignes (une seule mention dans l'en-tête) ; null si elles diffèrent. */
+fun commonRockType(rocks: List<RockType>): RockType? = rocks.distinct().singleOrNull()
+
+// ─── Ligne de liste ──────────────────────────────────────────────────────────
+
+/** Méta d'une ligne de liste : « 8 sous-secteurs · 80 m ». */
+fun sectorMeta(sector: Sector): String =
+    listOfNotNull(countOf(sector.subSectors.size, "sous-secteur"), sector.altitude?.let(::formatAltitude))
+        .joinToString(" · ")
+
+// ─── Résultats de recherche ──────────────────────────────────────────────────
+
+/** Ligne secondaire d'un résultat : « secteur de Buoux · Vaucluse · 450 m ». */
+fun searchHitSubtitle(hit: C2cSearchHit): String? =
+    listOfNotNull(probableSectorLabel(hit), hit.region, hit.summary.elevation?.let(::formatAltitude))
+        .joinToString(" · ")
+        .ifEmpty { null }
 
 // ─── Fraîcheur et erreurs météo ──────────────────────────────────────────────
 

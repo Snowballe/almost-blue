@@ -1,29 +1,24 @@
 package com.almostblue.domain
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Port 1:1 de spec/__tests__/utils/orientationUtils.test.ts. */
 class OrientationUtilsTest {
 
     @Test
-    fun `chaque label contient la lettre directionnelle`() {
+    fun `label - notation des topos, sans fleche`() {
         for (o in Orientation.entries) {
-            assertTrue("label de $o", o.label.contains(o.name))
+            assertEquals(o.name, o.label)
         }
     }
 
     @Test
-    fun `chaque label contient la bonne fleche`() {
-        val arrows = mapOf(
-            Orientation.N to "↑", Orientation.NE to "↗", Orientation.E to "→",
-            Orientation.SE to "↘", Orientation.S to "↓", Orientation.SW to "↙",
-            Orientation.W to "←", Orientation.NW to "↖",
+    fun `ordre des entrees - 45 degres par cran depuis le nord (OrientationLabel)`() {
+        assertEquals(
+            listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW"),
+            Orientation.entries.map { it.name },
         )
-        for ((o, arrow) in arrows) {
-            assertTrue("flèche de $o", o.label.contains(arrow))
-        }
     }
 
     @Test

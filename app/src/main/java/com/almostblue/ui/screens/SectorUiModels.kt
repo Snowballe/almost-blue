@@ -22,9 +22,9 @@ import java.io.IOException
 // ─── Libellés ────────────────────────────────────────────────────────────────
 
 fun RockType.label(): String = when (this) {
-    RockType.FAST -> "Séchage rapide (granite, quartzite…)"
-    RockType.FAST_RESERVED -> "Séchage rapide, fragile humide (grès, schiste…)"
-    RockType.SLOW -> "Séchage lent (calcaire, conglomérat…)"
+    RockType.FAST -> "Séchage rapide : granite, quartzite"
+    RockType.FAST_RESERVED -> "Séchage rapide, fragile humide : grès, schiste"
+    RockType.SLOW -> "Séchage lent : calcaire, conglomérat"
 }
 
 const val UNDEFINED_ORIENTATION_LABEL = "à définir"
@@ -140,16 +140,13 @@ fun filterImportedViews(views: List<ImportedSectorView>, query: String): List<Im
 
 // ─── Import Camptocamp ───────────────────────────────────────────────────────
 
-data class PreviewRow(val name: String, val orientation: String, val rock: String, val undefined: Boolean)
+data class PreviewRow(val name: String, val orientation: Orientation?, val rockType: RockType) {
+    val undefined: Boolean get() = orientation == null
+}
 
 /** Aperçu avant import : orientation de la source (« à définir » si absente) et roche. */
 fun previewRows(sector: ImportedSector): List<PreviewRow> = sector.view(emptyMap()).subSectors.map { v ->
-    PreviewRow(
-        name = v.subSector.name,
-        orientation = orientationLabel(v.orientation),
-        rock = v.subSector.rockType.label(),
-        undefined = v.status == OrientationStatus.UNDEFINED,
-    )
+    PreviewRow(name = v.subSector.name, orientation = v.orientation, rockType = v.subSector.rockType)
 }
 
 /** Message d'erreur affichable d'un appel Camptocamp. */
@@ -174,9 +171,14 @@ data class AttributionModel(
     /** « camptocamp.org », vers l'historique des auteurs du site. */
     val source: Link,
     val licenses: List<Link>,
-    /** Un lien « Modifier sur Camptocamp » par document affiché (site puis secteurs). */
-    val editLinks: List<Link>,
-)
+    /** « Modifier « <site> » sur Camptocamp », toujours visible. */
+    val siteEditLink: Link,
+    /** Un lien par secteur enfant, dans un bloc repliable (on ne les supprime pas : CGU). */
+    val sectorEditLinks: List<Link>,
+) {
+    /** Tous les liens « Modifier », un par document affiché (site puis secteurs). */
+    val editLinks: List<Link> get() = listOf(siteEditLink) + sectorEditLinks
+}
 
 /** Licence des documents collaboratifs Camptocamp, quand la réponse n'en donne pas. */
 private val DEFAULT_LICENSE = Link("CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0/")
@@ -195,10 +197,12 @@ fun attributionModel(attributions: List<C2cAttribution>): AttributionModel? {
     val licenses = attributions
         .map { a -> if (a.licenseId == null && a.licenseUrl == null) DEFAULT_LICENSE else Link(licenseLabel(a.licenseId), a.licenseUrl ?: DEFAULT_LICENSE.url) }
         .distinct()
+    val links = attributions.distinctBy { it.documentId }.map { Link("Modifier « ${it.title} » sur Camptocamp", it.documentUrl) }
     return AttributionModel(
         source = Link("camptocamp.org", first.attributionUrl ?: first.documentUrl),
         licenses = licenses,
-        editLinks = attributions.distinctBy { it.documentId }.map { Link("Modifier « ${it.title} » sur Camptocamp", it.documentUrl) },
+        siteEditLink = links.first(),
+        sectorEditLinks = links.drop(1),
     )
 }
 

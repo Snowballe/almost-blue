@@ -1,5 +1,13 @@
 package com.almostblue.ui.screens
 
+import com.almostblue.ui.components.OrientationLabel
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
@@ -60,7 +68,6 @@ import kotlinx.coroutines.launch
 import com.almostblue.domain.WeatherForecast
 import com.almostblue.domain.WeatherScore
 import com.almostblue.domain.getSubSectorSummary
-import com.almostblue.domain.label
 import com.almostblue.ui.theme.AppTheme
 import com.almostblue.ui.theme.FontSize
 import com.almostblue.ui.theme.Spacing
@@ -108,6 +115,8 @@ fun SectorDetailScreen(sectorId: String, onDeleted: () -> Unit) {
         return
     }
 
+    // Même roche partout : une seule mention, dans l'en-tête ; sinon une par ligne.
+    val commonRock = remember(sector) { commonRockType(sector.rows.map { it.rockType }) }
     var request by remember { mutableStateOf(LoadRequest()) }
     var isRefreshing by remember { mutableStateOf(false) }
     var showScoreHelp by remember { mutableStateOf(false) }
@@ -153,8 +162,9 @@ fun SectorDetailScreen(sectorId: String, onDeleted: () -> Unit) {
                 .padding(Spacing.lg),
         ) {
             if (sector.altitude != null) {
-                Text("Altitude : ${sector.altitude}m", fontSize = FontSize.sm, color = colors.textMuted)
+                Text("Altitude : ${formatAltitude(sector.altitude)}", fontSize = FontSize.sm, color = colors.textMuted)
             }
+            commonRock?.let { Text(it.label(), fontSize = FontSize.sm, color = colors.textMuted) }
             Text(
                 formatCoordinates(sector.latitude, sector.longitude),
                 fontSize = FontSize.sm,
@@ -216,9 +226,9 @@ fun SectorDetailScreen(sectorId: String, onDeleted: () -> Unit) {
                     border = BorderStroke(1.dp, colors.border),
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                 ) { Text("Réessayer", color = colors.textPrimary) }
-                SubSectorRows(sector.rows, forecast = null, onEdit = { editing = it })
+                SubSectorRows(sector.rows, forecast = null, showRock = commonRock == null, onEdit = { editing = it })
             }
-            is ForecastState.Ready -> SubSectorRows(sector.rows, s.forecast, onEdit = { editing = it })
+            is ForecastState.Ready -> SubSectorRows(sector.rows, s.forecast, showRock = commonRock == null, onEdit = { editing = it })
         }
 
         if (sector.isImported) {
@@ -241,6 +251,7 @@ fun SectorDetailScreen(sectorId: String, onDeleted: () -> Unit) {
     editing?.let { row ->
         OrientationDialog(
             row = row,
+            isImported = sector.isImported,
             onPick = { o ->
                 editing = null
                 scope.launch { graph.importedSectorsRepo.setOrientation(row.id, o) }
@@ -279,9 +290,14 @@ fun SectorDetailScreen(sectorId: String, onDeleted: () -> Unit) {
 }
 
 @Composable
-private fun SubSectorRows(rows: List<SubSectorRowModel>, forecast: WeatherForecast?, onEdit: (SubSectorRowModel) -> Unit) {
+private fun SubSectorRows(
+    rows: List<SubSectorRowModel>,
+    forecast: WeatherForecast?,
+    showRock: Boolean,
+    onEdit: (SubSectorRowModel) -> Unit,
+) {
     for (row in rows) {
-        SubSectorRow(row, forecast, onEdit)
+        SubSectorRow(row, forecast, showRock, onEdit)
     }
 }
 
@@ -293,8 +309,15 @@ private val COMPASS: List<Orientation?> = listOf(
 )
 
 @Composable
-private fun OrientationDialog(row: SubSectorRowModel, onPick: (Orientation?) -> Unit, onDismiss: () -> Unit) {
+private fun OrientationDialog(
+    row: SubSectorRowModel,
+    isImported: Boolean,
+    onPick: (Orientation?) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val colors = AppTheme.colors
+    // Suggestion tirée du nom (« Face Ouest ») : surlignée, jamais appliquée d'office.
+    val suggested = remember(row.name) { suggestOrientation(row.name) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = colors.surface,
@@ -310,6 +333,7 @@ private fun OrientationDialog(row: SubSectorRowModel, onPick: (Orientation?) -> 
                                 Spacer(Modifier.padding(Spacing.xs).defaultMinSize(minWidth = 64.dp, minHeight = 48.dp))
                             } else {
                                 val selected = o == row.orientation
+                                val isSuggested = o == suggested && !selected
                                 val shape = RoundedCornerShape(8.dp)
                                 // Taille minimale (pas fixe) : tient à 200 % de police.
                                 Box(
@@ -318,24 +342,38 @@ private fun OrientationDialog(row: SubSectorRowModel, onPick: (Orientation?) -> 
                                         .padding(Spacing.xs)
                                         .defaultMinSize(minWidth = 64.dp, minHeight = 48.dp)
                                         .clip(shape)
-                                        .border(1.dp, if (selected) colors.accent else colors.border, shape)
+                                        .then(if (isSuggested) Modifier.background(colors.surfaceHigh) else Modifier)
+                                        .border(
+                                            if (selected || isSuggested) 2.dp else 1.dp,
+                                            when {
+                                                selected -> colors.accent
+                                                isSuggested -> colors.good
+                                                else -> colors.border
+                                            },
+                                            shape,
+                                        )
                                         .selectable(selected = selected, role = Role.RadioButton) { onPick(o) }
+                                        .semantics { if (isSuggested) stateDescription = "Suggérée d'après le nom" }
                                         .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
                                 ) {
-                                    Text(
-                                        o.label,
-                                        fontSize = FontSize.md,
-                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                        color = if (selected) colors.accent else colors.textPrimary,
-                                        textAlign = TextAlign.Center,
-                                    )
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        OrientationLabel(
+                                            o,
+                                            color = if (selected) colors.accent else colors.textPrimary,
+                                            fontSize = FontSize.md,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                        )
+                                        if (isSuggested) {
+                                            Text("suggérée", fontSize = FontSize.xs, color = colors.good)
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                 }
                 Text(
-                    "Source : ${orientationLabel(row.sourceOrientation)}",
+                    sourceOrientationText(row.sourceOrientation, isImported),
                     fontSize = FontSize.sm,
                     color = colors.textMuted,
                     modifier = Modifier.padding(top = Spacing.md),
@@ -353,8 +391,14 @@ private fun OrientationDialog(row: SubSectorRowModel, onPick: (Orientation?) -> 
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SubSectorRow(row: SubSectorRowModel, forecast: WeatherForecast?, onEdit: (SubSectorRowModel) -> Unit) {
+private fun SubSectorRow(
+    row: SubSectorRowModel,
+    forecast: WeatherForecast?,
+    showRock: Boolean,
+    onEdit: (SubSectorRowModel) -> Unit,
+) {
     val colors = AppTheme.colors
     val orientation = row.orientation
     val undefined = orientation == null
@@ -363,64 +407,69 @@ private fun SubSectorRow(row: SubSectorRowModel, forecast: WeatherForecast?, onE
     } else {
         null
     }
-    val window = summary?.nextGoodWindow?.let(::nextWindowText)
+    val window = summary?.nextGoodWindow?.takeIf { summary.score == WeatherScore.GOOD }?.let(::nextWindowText)
 
     Column {
-        Row(
+        Column(
             Modifier
                 .fillMaxWidth()
                 .background(colors.surface)
                 .then(if (undefined) Modifier.border(1.dp, colors.warning).clickable { onEdit(row) } else Modifier)
-                .padding(start = Spacing.lg, top = Spacing.md, bottom = Spacing.md, end = Spacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(start = Spacing.lg, top = Spacing.xs, bottom = Spacing.md, end = Spacing.xs),
         ) {
-            Column(Modifier.weight(1f)) {
+            // Étage 1 : nom, orientation, crayon.
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     row.name,
                     fontSize = FontSize.md,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.textPrimary,
+                    modifier = Modifier.weight(1f),
                 )
-                if (window != null && summary.score == WeatherScore.GOOD) {
-                    Text(window, fontSize = FontSize.sm, color = colors.good, modifier = Modifier.padding(top = 2.dp))
+                Column(horizontalAlignment = Alignment.End) {
+                    OrientationLabel(
+                        orientation,
+                        color = if (undefined) colors.warning else colors.textMuted,
+                        fontWeight = if (undefined) FontWeight.SemiBold else FontWeight.Normal,
+                    )
+                    if (row.status == OrientationStatus.USER) {
+                        Text("corrigée", fontSize = FontSize.xs, color = colors.accent)
+                    }
                 }
+                IconButton(onClick = { onEdit(row) }) {
+                    Icon(
+                        Icons.Filled.Edit,
+                        contentDescription = "Modifier l'orientation ${deName(row.name)}",
+                        tint = if (undefined) colors.warning else colors.textMuted,
+                    )
+                }
+            }
+            Column(Modifier.padding(end = Spacing.md)) {
                 if (undefined) {
                     Text(
                         "Orientation à définir : ne compte pas dans les alertes tant qu'elle n'est pas fixée. Tu peux toucher la ligne pour la choisir.",
                         fontSize = FontSize.sm,
                         color = colors.warning,
-                        modifier = Modifier.padding(top = 2.dp),
                     )
+                } else {
+                    // Étage 2 : badge puis fenêtre, pleine largeur ; la fenêtre passe dessous si besoin.
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                    ) {
+                        ScoreBadge(summary, Modifier.align(Alignment.CenterVertically))
+                        if (window != null) {
+                            Text(window, fontSize = FontSize.sm, color = colors.good, modifier = Modifier.align(Alignment.CenterVertically))
+                        }
+                    }
                 }
-                Text(row.rockType.label(), fontSize = FontSize.xs, color = colors.textMuted, modifier = Modifier.padding(top = 2.dp))
+                // Étage 3 : roche (si elle diffère d'une ligne à l'autre) puis notes.
+                if (showRock) {
+                    Text(row.rockType.label(), fontSize = FontSize.xs, color = colors.textMuted, modifier = Modifier.padding(top = Spacing.xs))
+                }
                 if (row.notes != null) {
-                    Text(
-                        row.notes,
-                        fontSize = FontSize.sm,
-                        color = colors.textMuted,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
+                    Text(row.notes, fontSize = FontSize.sm, color = colors.textMuted, modifier = Modifier.padding(top = 2.dp))
                 }
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    orientationLabel(orientation),
-                    fontSize = FontSize.sm,
-                    fontWeight = if (undefined) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (undefined) colors.warning else colors.textMuted,
-                )
-                if (row.status == OrientationStatus.USER) {
-                    Text("corrigée", fontSize = FontSize.xs, color = colors.accent)
-                }
-                // Pas de badge pour « à définir » : aucun score possible.
-                if (!undefined) ScoreBadge(summary, Modifier.padding(top = Spacing.xs))
-            }
-            IconButton(onClick = { onEdit(row) }) {
-                Icon(
-                    Icons.Filled.Edit,
-                    contentDescription = "Modifier l'orientation ${deName(row.name)}",
-                    tint = if (undefined) colors.warning else colors.textMuted,
-                )
             }
         }
         HorizontalDivider(color = colors.border, thickness = 1.dp)
@@ -446,7 +495,21 @@ private fun ScoreHelpSheet(onDismiss: () -> Unit) {
                 color = colors.textPrimary,
             )
             for (line in scoreExplanationLines()) {
-                Text(line, fontSize = FontSize.sm, color = colors.textMuted, lineHeight = FontSize.sm * 1.4f)
+                Row {
+                    Text("•", fontSize = FontSize.sm, color = colors.textMuted, modifier = Modifier.padding(end = Spacing.sm))
+                    Text(
+                        buildAnnotatedString {
+                            withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = colors.textPrimary)) {
+                                append(line.label)
+                            }
+                            append(" : ")
+                            append(line.text)
+                        },
+                        fontSize = FontSize.sm,
+                        color = colors.textMuted,
+                        lineHeight = FontSize.sm * 1.4f,
+                    )
+                }
             }
         }
     }

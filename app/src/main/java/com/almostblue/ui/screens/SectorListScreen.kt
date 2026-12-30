@@ -1,5 +1,14 @@
 package com.almostblue.ui.screens
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Box
 import kotlinx.coroutines.CancellationException
 import com.almostblue.ui.components.ScoreBadge
 import com.almostblue.domain.WeatherForecast
@@ -69,6 +78,7 @@ fun SectorListScreen(
     onOpenSector: (String) -> Unit,
     /** Prévision d'un secteur, via le cache d'OpenMeteoClient (1 h, dédup en vol). */
     loadForecast: suspend (Sector) -> WeatherForecast,
+    onImport: () -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     if (sectors == null) {
@@ -86,13 +96,17 @@ fun SectorListScreen(
     val favorites = matches.filter { it.sector.id in favSet }
     val others = matches.filter { it.sector.id !in favSet }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(AppTheme.colors.background),
-    ) {
+    val listState = rememberLazyListState()
+    // Replié en icône dès que la liste défile, pour libérer les badges de droite.
+    val fabExpanded by remember {
+        derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 }
+    }
+
+    Box(Modifier.fillMaxSize().background(AppTheme.colors.background)) {
+    Column(Modifier.fillMaxSize()) {
         SearchField(query = query, onQueryChange = { query = it })
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             // Marge basse : le bouton flottant « Importer » ne masque pas la dernière ligne.
             contentPadding = PaddingValues(bottom = Spacing.xxxl * 2),
@@ -125,6 +139,20 @@ fun SectorListScreen(
             }
         }
     }
+        ExtendedFloatingActionButton(
+            onClick = onImport,
+            expanded = fabExpanded,
+            containerColor = AppTheme.colors.accentContainer,
+            contentColor = AppTheme.colors.white,
+            icon = { Icon(Icons.Filled.CloudDownload, contentDescription = null) },
+            text = { Text("Importer") },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(Spacing.lg)
+                // Replié, l'icône seule doit rester nommée pour TalkBack.
+                .semantics { contentDescription = "Importer depuis Camptocamp" },
+        )
+    }
 }
 
 @Composable
@@ -137,7 +165,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.md),
-        placeholder = { Text("Rechercher un secteur ou sous-secteur", color = colors.textMuted) },
+        placeholder = { Text("Rechercher un secteur", color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = colors.textMuted) },
         trailingIcon = {
             if (query.isNotEmpty()) {
@@ -197,7 +225,7 @@ private fun IncompleteRow(view: ImportedSectorView, onOpenSector: (String) -> Un
             Text(view.sector.name, fontSize = FontSize.md, fontWeight = FontWeight.SemiBold, color = colors.textPrimary)
             val n = view.subSectors.size
             Text(
-                "Orientation à définir pour ${countOf(n, "sous-secteur")}, hors alertes d'ici là",
+                "Orientation à définir · hors alertes",
                 fontSize = FontSize.sm,
                 color = colors.warning,
                 modifier = Modifier.padding(top = 2.dp),
@@ -220,6 +248,7 @@ private fun EmptySearchMessage(query: String) {
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SectorRow(
     match: SectorMatch,
@@ -241,27 +270,32 @@ private fun SectorRow(
         }
     }
     Column {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(colors.surface)
                 .clickable { onOpenSector(sector.id) }
-                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(start = Spacing.lg, end = Spacing.xs, top = Spacing.xs, bottom = Spacing.md),
         ) {
-            Column(Modifier.weight(1f)) {
+            // Étage 1 : nom, puis l'étoile seule à droite.
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     sector.name,
                     fontSize = FontSize.md,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.textPrimary,
+                    modifier = Modifier.weight(1f),
                 )
-                val altitude = sector.altitude?.let { " · ${it}m" } ?: ""
+                FavoriteButton(isFav = isFav, onToggle = { onToggleFavorite(sector.id) }, name = sector.name)
+            }
+            Column(Modifier.padding(end = Spacing.md)) {
+                // Étage 2 : méta sur une ligne.
                 Text(
-                    countOf(sector.subSectors.size, "sous-secteur") + altitude,
+                    sectorMeta(sector),
                     fontSize = FontSize.sm,
                     color = colors.textMuted,
-                    modifier = Modifier.padding(top = 2.dp),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 if (undefinedCount > 0) {
                     Text(
@@ -271,38 +305,35 @@ private fun SectorRow(
                         modifier = Modifier.padding(top = 2.dp),
                     )
                 }
-                (outlook as? RowOutlook.Ready)?.outlook?.nextWindow?.let { w ->
-                    Text(
-                        nextWindowText(w),
-                        fontSize = FontSize.sm,
-                        color = colors.good,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
+                // Étage 3 : badge puis fenêtre ; la fenêtre passe dessous si elle ne tient pas.
+                FlowRow(
+                    modifier = Modifier.padding(top = Spacing.sm),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                ) {
+                    val center = Modifier.align(Alignment.CenterVertically)
+                    when (val o = outlook) {
+                        RowOutlook.Loading -> CircularProgressIndicator(
+                            color = colors.textMuted,
+                            strokeWidth = 2.dp,
+                            modifier = center.size(18.dp).semantics { contentDescription = "Météo en cours de chargement" },
+                        )
+                        is RowOutlook.Ready -> ScoreBadge(o.outlook?.best, center)
+                        RowOutlook.Error -> ScoreBadge(null, center.semantics { contentDescription = "Météo indisponible" })
+                    }
+                    (outlook as? RowOutlook.Ready)?.outlook?.nextWindow?.let { w ->
+                        Text(nextWindowText(w), fontSize = FontSize.sm, color = colors.good, modifier = center)
+                    }
                 }
                 if (match.matchedSubSectors.isNotEmpty()) {
                     Text(
                         match.matchedSubSectors.joinToString(" · ") { it.name },
                         fontSize = FontSize.sm,
                         color = colors.accent,
-                        modifier = Modifier.padding(top = 2.dp),
+                        modifier = Modifier.padding(top = Spacing.xs),
                     )
                 }
             }
-            when (val o = outlook) {
-                RowOutlook.Loading -> CircularProgressIndicator(
-                    color = colors.textMuted,
-                    strokeWidth = 2.dp,
-                    modifier = Modifier.size(18.dp).semantics { contentDescription = "Météo en cours de chargement" },
-                )
-                is RowOutlook.Ready -> ScoreBadge(o.outlook?.best)
-                RowOutlook.Error -> ScoreBadge(null, Modifier.semantics { contentDescription = "Météo indisponible" })
-            }
-            FavoriteButton(
-                isFav = isFav,
-                onToggle = { onToggleFavorite(sector.id) },
-                modifier = Modifier.padding(start = Spacing.xs),
-                name = sector.name,
-            )
         }
         HorizontalDivider(color = colors.border, thickness = 1.dp)
     }

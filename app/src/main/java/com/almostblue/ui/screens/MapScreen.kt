@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -55,13 +57,15 @@ import com.almostblue.AppGraph
 import com.almostblue.BuildConfig
 import com.almostblue.data.Sector
 import com.almostblue.domain.GeoBounds
+import com.almostblue.domain.ScreenPoint
+import com.almostblue.domain.pinsNear
 import com.almostblue.domain.SubSectorSummary
 import com.almostblue.domain.boundsOf
 import com.almostblue.domain.shouldReframe
 import com.almostblue.domain.getSubSectorSummary
-import com.almostblue.domain.label
 import com.almostblue.ui.components.FavoriteButton
 import com.almostblue.ui.components.MapLegend
+import com.almostblue.ui.components.OrientationLabel
 import com.almostblue.ui.components.ScoreBadge
 import com.almostblue.ui.components.rememberIsOnline
 import com.almostblue.ui.theme.AppTheme
@@ -146,6 +150,8 @@ fun MapScreen(onOpenSector: (String) -> Unit) {
     val online by rememberIsOnline()
 
     var selected by remember { mutableStateOf<Sector?>(null) }
+    /** Pins superposés touchés d'un coup : le panneau propose d'abord de choisir. */
+    var pickList by remember { mutableStateOf<List<Sector>>(emptyList()) }
     var sheetVisible by remember { mutableStateOf(false) }
     /** 0 = panneau ouvert, 1 = replié sous l'écran (fraction de SHEET_HEIGHT). */
     val slide = remember { Animatable(1f) }
@@ -163,6 +169,7 @@ fun MapScreen(onOpenSector: (String) -> Unit) {
 
     val openSheet: (Sector) -> Unit = { sector ->
         selected = sector
+        pickList = emptyList()
         sheetVisible = true
         scope.launch {
             // Approximation Compose du spring RN bounciness=4 (léger rebond).
@@ -171,11 +178,20 @@ fun MapScreen(onOpenSector: (String) -> Unit) {
     }
     val currentOpenSheet by rememberUpdatedState(openSheet)
 
+    val openPicker: (List<Sector>) -> Unit = { candidates ->
+        selected = null
+        pickList = candidates
+        sheetVisible = true
+        scope.launch { slide.animateTo(0f, spring(dampingRatio = 0.85f, stiffness = 380f)) }
+    }
+    val currentOpenPicker by rememberUpdatedState(openPicker)
+
     fun closeSheet(then: (() -> Unit)? = null) {
         scope.launch {
             slide.animateTo(1f, tween(durationMillis = 220))
             sheetVisible = false
             selected = null
+            pickList = emptyList()
             then?.invoke()
         }
     }
@@ -305,9 +321,12 @@ fun MapScreen(onOpenSector: (String) -> Unit) {
                             circleManager = CircleManager(this, map, style)
                             mapRef = map
                             map.addOnMapClickListener { point ->
-                                val hit = nearestSector(map, point, currentSectors, tapRadiusPx)
-                                hit?.let(currentOpenSheet)
-                                hit != null
+                                val hits = sectorsNear(map, point, currentSectors, tapRadiusPx)
+                                when {
+                                    hits.size == 1 -> currentOpenSheet(hits.single())
+                                    hits.size > 1 -> currentOpenPicker(hits)
+                                }
+                                hits.isNotEmpty()
                             }
                         }
                     }
@@ -361,6 +380,17 @@ fun MapScreen(onOpenSector: (String) -> Unit) {
                         closeSheet { onOpenSector(sectorId) }
                     },
                 )
+            } ?: pickList.takeIf { it.isNotEmpty() }?.let { candidates ->
+                SectorPickerSheet(
+                    sectors = candidates,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .graphicsLayer { translationY = slide.value * sheetHeightPx },
+                    onPick = { sector ->
+                        selected = sector
+                        pickList = emptyList()
+                    },
+                )
             }
         }
     }
@@ -401,17 +431,90 @@ private fun frameCamera(map: MapLibreMap, bounds: GeoBounds, padding: IntArray, 
     }
 }
 
-/** Secteur dont le pin est le plus proche du tap, dans un rayon de [radiusPx] pixels écran. */
-private fun nearestSector(map: MapLibreMap, tap: LatLng, sectors: List<Sector>, radiusPx: Float): Sector? {
-    val tapPoint = map.projection.toScreenLocation(tap)
-    return sectors
-        .map { sector ->
-            val p = map.projection.toScreenLocation(LatLng(sector.latitude, sector.longitude))
-            sector to Math.hypot((p.x - tapPoint.x).toDouble(), (p.y - tapPoint.y).toDouble())
+/** Secteurs dont le pin est à moins de [radiusPx] du tap (pixels écran), du plus proche au plus lointain. */
+private fun sectorsNear(map: MapLibreMap, tap: LatLng, sectors: List<Sector>, radiusPx: Float): List<Sector> {
+    fun LatLng.onScreen() = map.projection.toScreenLocation(this).let { ScreenPoint(it.x.toDouble(), it.y.toDouble()) }
+    val byId = sectors.associateBy { it.id }
+    val pins = sectors.map { it.id to LatLng(it.latitude, it.longitude).onScreen() }
+    return pinsNear(tap.onScreen(), pins, radiusPx.toDouble()).mapNotNull { byId[it] }
+}
+
+/**
+ * Pins superposés : un bouton de 48 dp par secteur, avec son nom et le badge de son
+ * meilleur sous-secteur. Le choix ouvre le panneau du secteur à la place.
+ */
+@Composable
+private fun SectorPickerSheet(
+    sectors: List<Sector>,
+    modifier: Modifier = Modifier,
+    onPick: (Sector) -> Unit,
+) {
+    val colors = AppTheme.colors
+    val graph = AppGraph.get(LocalContext.current)
+
+    // Meilleur résumé par secteur, depuis la prévision en cache ; absent hors ligne.
+    var best by remember(sectors) { mutableStateOf<Map<String, SubSectorSummary>>(emptyMap()) }
+    LaunchedEffect(sectors) {
+        best = sectors.mapNotNull { sector ->
+            runCatching {
+                val forecast = graph.openMeteo.getCachedForecast(sector.latitude, sector.longitude)
+                sector.id to sector.subSectors
+                    .map { getSubSectorSummary(forecast, it.orientation, it.rockType) }
+                    .maxBy { it.numericScore }
+            }.getOrNull()
+        }.toMap()
+    }
+
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+            .background(colors.surface)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) {}
+            .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.md, bottom = Spacing.xl),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        Box(
+            Modifier
+                .align(Alignment.CenterHorizontally)
+                .width(36.dp)
+                .height(4.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(colors.border),
+        )
+        Text(
+            "${sectors.size} secteurs ici. Tu peux choisir lequel ouvrir :",
+            fontSize = FontSize.md,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.textPrimary,
+            modifier = Modifier.padding(top = Spacing.xs),
+        )
+        for (sector in sectors) {
+            OutlinedButton(
+                onClick = { onPick(sector) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, colors.border),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.textPrimary),
+            ) {
+                Text(
+                    sector.name,
+                    fontSize = FontSize.md,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = Spacing.md),
+                )
+                ScoreBadge(best[sector.id])
+            }
         }
-        .filter { (_, distance) -> distance <= radiusPx }
-        .minByOrNull { (_, distance) -> distance }
-        ?.first
+    }
 }
 
 @Composable
@@ -483,7 +586,7 @@ private fun SectorSheet(
 
         if (sector.altitude != null) {
             Text(
-                "${sector.altitude}m",
+                formatAltitude(sector.altitude),
                 fontSize = FontSize.sm,
                 color = colors.textMuted,
                 modifier = Modifier.padding(bottom = Spacing.md),
@@ -513,12 +616,7 @@ private fun SectorSheet(
                             .padding(end = Spacing.md),
                     )
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            ss.orientation.label,
-                            fontSize = FontSize.sm,
-                            fontWeight = FontWeight.Medium,
-                            color = colors.textMuted,
-                        )
+                        OrientationLabel(ss.orientation, color = colors.textMuted, fontWeight = FontWeight.Medium)
                         ScoreBadge(summaries[ss.id], Modifier.padding(top = Spacing.xs))
                     }
                 }
@@ -532,7 +630,7 @@ private fun SectorSheet(
                 .fillMaxWidth()
                 .heightIn(min = 48.dp),
             shape = RoundedCornerShape(10.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.white),
+            colors = ButtonDefaults.buttonColors(containerColor = colors.accentContainer, contentColor = colors.white),
         ) {
             Text("Voir le détail →", fontSize = FontSize.md, fontWeight = FontWeight.SemiBold)
         }

@@ -2,6 +2,8 @@ package com.almostblue.ui.screens
 
 import com.almostblue.data.Sector
 import com.almostblue.data.SubSector
+import com.almostblue.data.camptocamp.C2cSearchHit
+import com.almostblue.data.camptocamp.C2cWaypointSummary
 import com.almostblue.domain.GoodWindow
 import com.almostblue.domain.Orientation
 import com.almostblue.domain.RockType
@@ -88,15 +90,33 @@ class SectorUiTextTest {
     // ── Explication du score ───────────────────────────────────────────────────
 
     @Test
-    fun `explication - 6 lignes, valeurs tirees de ScoreWeights, pas de tiret long`() {
+    fun `explication - 6 puces libellees, valeurs tirees de ScoreWeights, pas de tiret long`() {
         val lines = scoreExplanationLines()
-        assertEquals(6, lines.size)
-        val all = lines.joinToString("\n")
+        assertEquals(
+            listOf("Pluie", "Pluie récente", "Température", "Vent", "Conditions excellentes", "Seuils"),
+            lines.map { it.label },
+        )
+        val all = lines.joinToString("\n") { it.text }
+        assertTrue(all.contains("${signed(ScoreWeights.PRECIP_ACTIVE_PER_MM)}${NBSP}points par mm/h"))
+        assertTrue(all.contains("${signed(ScoreWeights.PRECIP_PROB_WARN)} dès ${pts(ScoreWeights.PRECIP_PROB_WARN_THRESHOLD)}$NNBSP%"))
         assertTrue(all.contains("${pts(ScoreWeights.THRESHOLD_GOOD)} et plus : grimpable"))
         assertTrue(all.contains("de ${pts(ScoreWeights.THRESHOLD_OK)} à ${pts(ScoreWeights.THRESHOLD_GOOD)} : incertain"))
-        assertTrue(all.contains("${pts(ScoreWeights.FAST_RESERVED_PENALTY)} point de réserve"))
-        assertTrue(all.contains("${pts(ScoreWeights.WIND_STRONG_THRESHOLD)} km/h"))
+        assertTrue(all.contains("${signed(ScoreWeights.FAST_RESERVED_PENALTY)} de réserve"))
+        assertTrue(all.contains("${pts(ScoreWeights.WIND_STRONG_THRESHOLD)}${NNBSP}km/h"))
+        assertTrue(all.contains("${pts(ScoreWeights.TEMP_IDEAL_MAX)}$NNBSP°C"))
         assertFalse(all.contains('—') || all.contains('–'))
+        // Pas d'espace sécable devant une unité.
+        assertFalse(Regex("\\d (%|°C|km/h)").containsMatchIn(all))
+    }
+
+    @Test
+    fun `unites - espaces insecables`() {
+        assertEquals("80\u00A0m", formatAltitude(80))
+        assertEquals("40\u202F%", percent(40.0))
+        assertEquals("18\u202F°C", celsius(18.0))
+        assertEquals("60\u202Fkm/h", kmh(60.0))
+        assertEquals("-2,5", signed(-2.5))
+        assertEquals("+2", signed(2.0))
     }
 
     @Test
@@ -104,6 +124,59 @@ class SectorUiTextTest {
         assertEquals("2,5", pts(-2.5))
         assertEquals("7", pts(7.0))
         assertEquals("0,5", pts(0.5))
+    }
+
+    // ── Orientation, roche, liste, recherche ─────────────────────────────────
+
+    @Test
+    fun `suggestion d'orientation d'apres le nom`() {
+        assertEquals(Orientation.W, suggestOrientation("Face Ouest"))
+        assertEquals(Orientation.SE, suggestOrientation("Pilier Sud-Est"))
+        assertEquals(Orientation.NW, suggestOrientation("Paroi nord ouest"))
+        assertEquals(Orientation.N, suggestOrientation("Éperon NORD"))
+        assertEquals(Orientation.E, suggestOrientation("Mur est"))
+        assertNull(suggestOrientation("Autoroute"))
+        // Mot entier seulement : « Estérel », « Sudiste », « Nordique » ne suggèrent rien.
+        assertNull(suggestOrientation("Estérel"))
+        assertNull(suggestOrientation("Dalle sudiste"))
+        assertNull(suggestOrientation("Nordique"))
+    }
+
+    @Test
+    fun `texte source de la rose`() {
+        assertEquals("Camptocamp ne donne pas d'orientation", sourceOrientationText(null, isImported = true))
+        assertEquals("Le topo ne donne pas d'orientation", sourceOrientationText(null, isImported = false))
+        assertEquals("Orientation Camptocamp : S", sourceOrientationText(Orientation.S, isImported = true))
+        assertEquals("Orientation du topo : NW", sourceOrientationText(Orientation.NW, isImported = false))
+    }
+
+    @Test
+    fun `roche commune - une seule mention si identique`() {
+        assertEquals(RockType.SLOW, commonRockType(listOf(RockType.SLOW, RockType.SLOW)))
+        assertNull(commonRockType(listOf(RockType.SLOW, RockType.FAST)))
+        assertNull(commonRockType(emptyList()))
+    }
+
+    @Test
+    fun `meta de ligne - sous-secteurs et altitude sur une ligne`() {
+        val sub = SubSector("a", "A", Orientation.S, RockType.FAST)
+        val sector = Sector(id = "s", name = "S", latitude = 0.0, longitude = 0.0, altitude = 80, subSectors = List(8) { sub })
+        assertEquals("8 sous-secteurs · 80\u00A0m", sectorMeta(sector))
+        assertEquals("1 sous-secteur", sectorMeta(sector.copy(altitude = null, subSectors = listOf(sub))))
+    }
+
+    @Test
+    fun `resultat d'import - une seule ligne secondaire`() {
+        val hit = C2cSearchHit(
+            summary = C2cWaypointSummary(documentId = 2, elevation = 450),
+            title = "Buoux - Autoroute",
+            region = "Vaucluse",
+            probableParentId = 1,
+            probableParentTitle = "Buoux",
+        )
+        assertEquals("secteur de Buoux · Vaucluse · 450\u00A0m", searchHitSubtitle(hit))
+        assertEquals("Vaucluse", searchHitSubtitle(hit.copy(summary = C2cWaypointSummary(documentId = 2), probableParentId = null)))
+        assertNull(searchHitSubtitle(hit.copy(summary = C2cWaypointSummary(documentId = 2), region = null, probableParentId = null)))
     }
 
     // ── Fraîcheur et erreurs ───────────────────────────────────────────────────

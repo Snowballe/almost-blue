@@ -2,18 +2,9 @@ package com.almostblue.domain
 
 /** Port de spec/src/utils/orientationUtils.ts. */
 
-/** Affichage court avec flèche directionnelle — pour l'UI (badge, liste). */
+/** Affichage court, notation des topos (« NW ») ; l'UI dessine la flèche à côté (OrientationLabel). */
 val Orientation.label: String
-    get() = when (this) {
-        Orientation.N -> "↑ N"
-        Orientation.NE -> "↗ NE"
-        Orientation.E -> "→ E"
-        Orientation.SE -> "↘ SE"
-        Orientation.S -> "↓ S"
-        Orientation.SW -> "↙ SW"
-        Orientation.W -> "← W"
-        Orientation.NW -> "↖ NW"
-    }
+    get() = name
 
 /** Nom complet en français — pour les messages de notification. */
 val Orientation.frenchName: String

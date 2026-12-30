@@ -4,6 +4,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.text.SpanStyle
@@ -35,7 +45,31 @@ fun AttributionBlock(attributions: List<C2cAttribution>, modifier: Modifier = Mo
     ) {
         LinkButton(model.source, prefix = "Données : ")
         for (license in model.licenses) LinkButton(license, prefix = "Licence : ")
-        for (link in model.editLinks) LinkButton(link)
+        LinkButton(model.siteEditLink)
+        if (model.sectorEditLinks.isNotEmpty()) {
+            // Un lien par document reste exigé : on replie, on ne supprime pas.
+            var expanded by rememberSaveable { mutableStateOf(false) }
+            TextButton(onClick = { expanded = !expanded }) {
+                Icon(
+                    if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                    contentDescription = null,
+                    tint = AppTheme.colors.accent,
+                )
+                Text(
+                    "Modifier un secteur (${model.sectorEditLinks.size})",
+                    fontSize = FontSize.sm,
+                    color = AppTheme.colors.accent,
+                    modifier = Modifier
+                        .padding(start = Spacing.xs)
+                        .semantics { stateDescription = if (expanded) "Déplié" else "Replié" },
+                )
+            }
+            if (expanded) {
+                Column(Modifier.padding(start = Spacing.lg)) {
+                    for (link in model.sectorEditLinks) LinkButton(link)
+                }
+            }
+        }
     }
 }
 
