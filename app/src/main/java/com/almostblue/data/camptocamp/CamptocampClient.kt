@@ -25,7 +25,7 @@ private const val CACHE_TTL_MS = 24L * 60 * 60 * 1000 // 24h
 const val CAMPTOCAMP_API_URL = "https://api.camptocamp.org"
 
 /** User-Agent exigé par les CGU de l'API : nom de l'application + moyen de contact. */
-const val CAMPTOCAMP_USER_AGENT = "AlmostBlue/2.3 (+https://github.com/Snowballe/almost-blue)"
+const val CAMPTOCAMP_USER_AGENT = "AlmostBlue/2.4 (+https://github.com/Snowballe/almost-blue)"
 
 class CamptocampRateLimitedException(val retryAfterSeconds: Long?) :
     IOException("Camptocamp : limite de requêtes atteinte (réessayer dans ${retryAfterSeconds ?: "?"} s)")
