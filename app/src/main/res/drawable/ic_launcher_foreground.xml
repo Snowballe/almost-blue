@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logo « Éclaircie » : disque bleu, nuage, falaise de Pen-Hir et Tas de Pois. Source : almost-blue-logo.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <group android:pivotX="50" android:pivotY="50" android:scaleX="0.82" android:scaleY="0.82">
+        <path android:fillColor="#4D7EFF" android:pathData="M43,36 a21,21 0 1,0 42,0 a21,21 0 1,0 -42,0 Z" />
+        <path android:fillColor="#C9CFDB" android:pathData="M17,41 a13,13 0 1,0 26,0 a13,13 0 1,0 -26,0 Z M30,33 a16,16 0 1,0 32,0 a16,16 0 1,0 -32,0 Z M49,45 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0 Z M22,41 H62 A7,7 0 0 1 62,55 H22 A7,7 0 0 1 22,41 Z" />
+        <path android:fillColor="#0D0F14" android:pathData="M0,49 L19,46 L27,49 L31,59 L36,70 L0,70 Z" />
+        <path android:fillColor="#0D0F14" android:pathData="M46,70 L48,61 L52,59 L55,70 Z M61,70 L62,64 L66,63 L67,70 Z M72,70 L73,66 L76,66 L77,70 Z" />
+    </group>
+</vector>

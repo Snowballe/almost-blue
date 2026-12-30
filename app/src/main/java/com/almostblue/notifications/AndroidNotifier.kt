@@ -35,7 +35,7 @@ class AndroidNotifier(private val context: Context) : Notifier {
 
     override fun display(notification: AppNotification) {
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_almost_blue)
             .setContentTitle(notification.title)
             .setContentText(notification.body)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
