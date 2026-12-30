@@ -14,9 +14,10 @@ fun c2cFixture(name: String): String =
 
 class CamptocampMappingTest {
 
-    // Réponse réelle de GET /waypoints/102357 (élaguée), et enfant synthétique
+    // Réponses réelles (élaguées) : site Buoux, enfants Autoroute (S, mollasse) et Face Ouest (vide)
     private val site = parseC2cWaypoint(c2cFixture("waypoint_site_buoux.json"))
-    private val child = parseC2cWaypoint(c2cFixture("waypoint_child_synthetic.json"))
+    private val child = parseC2cWaypoint(c2cFixture("waypoint_child_buoux_autoroute.json"))
+    private val faceOuest = parseC2cWaypoint(c2cFixture("waypoint_child_buoux_face_ouest.json"))
 
     // ── Parsing (réponses réelles) ───────────────────────────────────────────
 
@@ -108,13 +109,27 @@ class CamptocampMappingTest {
     }
 
     @Test
-    fun `enfant - un sous-secteur par orientation, prefixe du site retire, roche du site heritee`() {
+    fun `enfant reel - orientation et roche propres, prefixe du site retire`() {
         val subs = mapC2cSite(site, listOf(child))!!.sector.subSectors
+        assertEquals(listOf("c2c:site:102357:sector:103119:S"), subs.map { it.id })
+        assertEquals(listOf("Autoroute"), subs.map { it.name })
+        assertEquals(RockType.SLOW, subs.single().rockType) // mollasse_calcaire
+    }
+
+    @Test
+    fun `enfant - plusieurs orientations, nom suffixe par la face`() {
+        val subs = mapC2cSite(site, listOf(child.copy(orientations = listOf("SW", "S"))))!!.sector.subSectors
         assertEquals(listOf("c2c:site:102357:sector:103119:S", "c2c:site:102357:sector:103119:SW"), subs.map { it.id })
         assertEquals(listOf("Autoroute (S)", "Autoroute (SW)"), subs.map { it.name })
         assertEquals(listOf(Orientation.S, Orientation.SW), subs.map { it.orientation })
-        // l'enfant n'a pas de roche : calcaire du site → SLOW
-        assertTrue(subs.all { it.rockType == RockType.SLOW })
+    }
+
+    @Test
+    fun `enfant sans roche - roche du site heritee`() {
+        val subs = mapC2cSite(site, listOf(child.copy(rockTypes = null)))!!.sector.subSectors
+        assertTrue(subs.all { it.rockType == RockType.SLOW }) // calcaire du site
+        val graniteSite = site.copy(rockTypes = listOf("granit"))
+        assertTrue(mapC2cSite(graniteSite, listOf(child.copy(rockTypes = emptyList())))!!.sector.subSectors.all { it.rockType == RockType.FAST })
     }
 
     @Test
@@ -124,11 +139,12 @@ class CamptocampMappingTest {
     }
 
     @Test
-    fun `enfant sans orientation - ignore et signale, sans heriter du site`() {
-        val blind = child.copy(documentId = 103120, orientations = null)
-        val result = mapC2cSite(site, listOf(child, blind))!!
-        assertEquals(2, result.sector.subSectors.size)
-        assertEquals(listOf("Autoroute"), result.skipped)
+    fun `enfant reel sans orientation - ignore et signale, sans heriter du site`() {
+        assertEquals(emptyList<String>(), faceOuest.orientations)
+        val result = mapC2cSite(site, listOf(child, faceOuest))!!
+        assertEquals(1, result.sector.subSectors.size)
+        assertEquals(listOf("Face Ouest"), result.skipped)
+        assertEquals(listOf(102357L, 103119L, 1297017L), result.attributions.map { it.documentId })
     }
 
     @Test
@@ -151,7 +167,7 @@ class CamptocampMappingTest {
 
     @Test
     fun `site sans roche connue - SLOW`() {
-        val subs = mapC2cSite(site.copy(rockTypes = null), listOf(child))!!.sector.subSectors
+        val subs = mapC2cSite(site.copy(rockTypes = null), listOf(child.copy(rockTypes = listOf("artificial"))))!!.sector.subSectors
         assertTrue(subs.all { it.rockType == RockType.SLOW })
     }
 

@@ -1,0 +1,308 @@
+{
+ "document_id": 103119,
+ "version": 4,
+ "locales": [
+  {
+   "version": 5,
+   "lang": "fr",
+   "title": "Buoux - Autoroute",
+   "description": "Secteur dont le nom provient de la célèbre voie \"Autoroute du soleil\" (7c/7c+). Qui a oublié les photos de la belle Isab",
+   "summary": null,
+   "access": "Ce secteur est situé sur la gauche du site, à la limite du secteur interdit.",
+   "access_period": null,
+   "external_resources": null,
+   "topic_id": null
+  }
+ ],
+ "quality": "medium",
+ "geometry": {
+  "version": 4,
+  "geom": "{\"type\": \"Point\", \"coordinates\": [599547.853099136, 5438170.447998124]}"
+ },
+ "waypoint_type": "climbing_outdoor",
+ "elevation": 450,
+ "height_median": null,
+ "routes_quantity": null,
+ "height_max": 35,
+ "climbing_outdoor_types": [
+  "single"
+ ],
+ "rain_proof": "exposed",
+ "children_proof": "dangerous",
+ "rock_types": [
+  "mollasse_calcaire"
+ ],
+ "orientations": [
+  "S"
+ ],
+ "best_periods": [
+  "jun",
+  "jul",
+  "apr",
+  "dec",
+  "may",
+  "mar",
+  "sep",
+  "oct",
+  "nov",
+  "feb",
+  "aug"
+ ],
+ "url": null,
+ "maps_info": null,
+ "climbing_styles": [
+  "vertical",
+  "overhang"
+ ],
+ "access_time": null,
+ "climbing_rating_max": null,
+ "climbing_rating_min": null,
+ "climbing_rating_median": null,
+ "height_min": 35,
+ "equipment_ratings": null,
+ "available_langs": [
+  "fr"
+ ],
+ "associations": {
+  "waypoints": [
+   {
+    "document_id": 102357,
+    "version": 9,
+    "locales": [
+     {
+      "version": 4,
+      "lang": "en",
+      "title": "Buoux",
+      "summary": null,
+      "access_period": null
+     },
+     {
+      "version": 12,
+      "lang": "fr",
+      "title": "Buoux",
+      "summary": "Buoux est une falaise mythique qui a connu un grand essor à la fin des années 80.\nAujourd'hui encore, Buoux est fréquenté par une faune grimpante venue de tous les horizons.\nRéputée pour son calcaire à trous, Buoux offre des voies parmi les plus belles du SE de la France : La Rose des Sables, Viol de Corbeau, La terrible Chouas ou Hazincourt !\nBuoux est un lieu de pèlerinage obligé pour qui aime la Grimpe !",
+      "access_period": null
+     }
+    ],
+    "quality": "medium",
+    "geometry": {
+     "version": 8,
+     "geom": "{\"type\": \"Point\", \"coordinates\": [598986.023629103, 5437942.24990086]}"
+    },
+    "waypoint_type": "climbing_outdoor",
+    "elevation": 450,
+    "available_langs": [
+     "en",
+     "fr"
+    ],
+    "areas": [
+     {
+      "document_id": 14274,
+      "version": 12,
+      "locales": [
+       {
+        "version": 1,
+        "lang": "de",
+        "title": "Frankreich"
+       },
+       {
+        "version": 1,
+        "lang": "en",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "es",
+        "title": "Francia"
+       },
+       {
+        "version": 2,
+        "lang": "eu",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "it",
+        "title": "Francia"
+       },
+       {
+        "version": 3,
+        "lang": "ca",
+        "title": "França"
+       },
+       {
+        "version": 6,
+        "lang": "fr",
+        "title": "France"
+       },
+       {
+        "version": 1,
+        "lang": "zh",
+        "title": "法国"
+       },
+       {
+        "version": 1,
+        "lang": "sl",
+        "title": "Francija"
+       }
+      ],
+      "area_type": "country",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14285,
+      "version": 2,
+      "locales": [
+       {
+        "version": 2,
+        "lang": "fr",
+        "title": "Vaucluse"
+       }
+      ],
+      "area_type": "admin_limits",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     },
+     {
+      "document_id": 14460,
+      "version": 1,
+      "locales": [
+       {
+        "version": 5,
+        "lang": "fr",
+        "title": "Luberon - Baronnies - Saoû"
+       }
+      ],
+      "area_type": "range",
+      "available_langs": null,
+      "protected": false,
+      "type": "a"
+     }
+    ],
+    "protected": false,
+    "type": "w",
+    "license": {
+     "id": "CC-BY-SA-3.0",
+     "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+     "attribution_url": "https://www.camptocamp.org/waypoints/history/102357/en"
+    }
+   }
+  ],
+  "waypoint_children": []
+ },
+ "maps": [
+  {
+   "document_id": 105616,
+   "version": 2,
+   "locales": [
+    {
+     "version": 2,
+     "lang": "fr",
+     "title": "Apt - PNR du Luberon"
+    }
+   ],
+   "editor": "IGN",
+   "code": "3242OT",
+   "available_langs": null,
+   "protected": false,
+   "type": "m"
+  }
+ ],
+ "areas": [
+  {
+   "document_id": 14274,
+   "version": 12,
+   "locales": [
+    {
+     "version": 1,
+     "lang": "de",
+     "title": "Frankreich"
+    },
+    {
+     "version": 1,
+     "lang": "en",
+     "title": "France"
+    },
+    {
+     "version": 1,
+     "lang": "es",
+     "title": "Francia"
+    },
+    {
+     "version": 2,
+     "lang": "eu",
+     "title": "France"
+    },
+    {
+     "version": 1,
+     "lang": "it",
+     "title": "Francia"
+    },
+    {
+     "version": 3,
+     "lang": "ca",
+     "title": "França"
+    },
+    {
+     "version": 6,
+     "lang": "fr",
+     "title": "France"
+    },
+    {
+     "version": 1,
+     "lang": "zh",
+     "title": "法国"
+    },
+    {
+     "version": 1,
+     "lang": "sl",
+     "title": "Francija"
+    }
+   ],
+   "area_type": "country",
+   "available_langs": null,
+   "protected": false,
+   "type": "a"
+  },
+  {
+   "document_id": 14285,
+   "version": 2,
+   "locales": [
+    {
+     "version": 2,
+     "lang": "fr",
+     "title": "Vaucluse"
+    }
+   ],
+   "area_type": "admin_limits",
+   "available_langs": null,
+   "protected": false,
+   "type": "a"
+  },
+  {
+   "document_id": 14460,
+   "version": 1,
+   "locales": [
+    {
+     "version": 5,
+     "lang": "fr",
+     "title": "Luberon - Baronnies - Saoû"
+    }
+   ],
+   "area_type": "range",
+   "available_langs": null,
+   "protected": false,
+   "type": "a"
+  }
+ ],
+ "protected": false,
+ "type": "w",
+ "license": {
+  "id": "CC-BY-SA-3.0",
+  "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "attribution_url": "https://www.camptocamp.org/waypoints/history/103119/fr"
+ }
+}

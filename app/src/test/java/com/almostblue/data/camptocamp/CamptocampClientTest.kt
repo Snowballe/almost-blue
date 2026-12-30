@@ -14,13 +14,13 @@ class CamptocampClientTest {
 
     private val ttlMs = 24L * 60 * 60 * 1000 // doit correspondre à CamptocampClient
 
-    /** Sert le site réel ; chaque enfant reçoit le document synthétique avec son propre id. */
+    /** Sert le site réel ; chaque enfant reçoit le document réel d'Autoroute, renuméroté. */
     private class FakeFetcher {
         val calls = mutableListOf<Pair<String, Map<String, String>>>()
         var gate: CompletableDeferred<Unit>? = null
         var failWith: Throwable? = null
         private val site = c2cFixture("waypoint_site_buoux.json")
-        private val child = c2cFixture("waypoint_child_synthetic.json")
+        private val child = c2cFixture("waypoint_child_buoux_autoroute.json")
         private val search = c2cFixture("waypoints_search_buoux.json")
 
         suspend fun fetch(path: String, query: Map<String, String>): String {
@@ -45,7 +45,7 @@ class CamptocampClientTest {
         val result = client.getSector(102357)!!
         assertEquals(13, fetcher.calls.size)
         assertEquals("waypoints/102357", fetcher.calls[0].first)
-        assertEquals(24, result.sector.subSectors.size) // 12 enfants × 2 orientations
+        assertEquals(12, result.sector.subSectors.size) // 12 enfants × 1 orientation
         assertEquals(13, result.attributions.size)
     }
 
