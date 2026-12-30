@@ -86,17 +86,14 @@ class SectorUiTextTest {
     }
 
     @Test
-    fun `fenetre qui commence avant le lever - debut au lever, encore nuit`() {
+    fun `fenetre qui commence avant le lever - debut au lever, pas d'avertissement le matin`() {
         val w = GoodWindow("2027-01-01", 8, 11, Daylight(8 * 60 + 6, 17 * 60 + 32))
         assertEquals("ven. 1, 8h06-11h", formatWindow(w))
-        assertEquals("Avant 8h06, il fait encore nuit.", windowNightWarning(w))
-        // Toute la journée : les deux avertissements
+        assertNull(windowNightWarning(w))
+        // Toute la journée : seul l'avertissement du soir
         val all = GoodWindow("2027-01-01", 8, 18, Daylight(8 * 60 + 6, 17 * 60 + 32))
         assertEquals("ven. 1, 8h06-17h32", formatWindow(all))
-        assertEquals(
-            "Avant 8h06, il fait encore nuit. De nuit après 17h32 : pense à ta frontale.",
-            windowNightWarning(all),
-        )
+        assertEquals("De nuit après 17h32 : pense à ta frontale.", windowNightWarning(all))
     }
 
     @Test

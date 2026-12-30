@@ -79,16 +79,13 @@ fun formatWindow(w: GoodWindow): String {
 fun nextWindowText(w: GoodWindow): String = "Prochaine fenêtre grimpable : ${formatWindow(w)}"
 
 /**
- * Avertissement quand la fenêtre déborde sur la nuit ; null sinon, et toujours en repli
- * 7h-20h (lever et coucher inconnus).
+ * Avertissement quand la fenêtre déborde sur le coucher ; null sinon, et toujours en repli
+ * 7h-20h. Pas d'avertissement le matin : le jour se lève pendant la marche d'approche.
  */
 fun windowNightWarning(w: GoodWindow): String? {
     val daylight = w.daylight ?: return null
-    val parts = buildList {
-        if (w.startsBeforeSunrise) add("Avant ${formatClock(daylight.sunriseMinutes)}, il fait encore nuit.")
-        if (w.endsAfterSunset) add("De nuit après ${formatClock(daylight.sunsetMinutes)} : pense à ta frontale.")
-    }
-    return parts.takeIf { it.isNotEmpty() }?.joinToString(" ")
+    if (!w.endsAfterSunset) return null
+    return "De nuit après ${formatClock(daylight.sunsetMinutes)} : pense à ta frontale."
 }
 
 /** Fenêtre la plus proche ; null si aucune. */
