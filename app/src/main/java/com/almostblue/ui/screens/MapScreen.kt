@@ -1,5 +1,6 @@
 package com.almostblue.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -18,6 +19,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,11 +38,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,8 +54,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.almostblue.AppGraph
 import com.almostblue.BuildConfig
 import com.almostblue.data.Sector
+import com.almostblue.domain.SubSectorSummary
 import com.almostblue.domain.getSubSectorSummary
+import com.almostblue.domain.label
 import com.almostblue.ui.components.FavoriteButton
+import com.almostblue.ui.components.MapLegend
+import com.almostblue.ui.components.ScoreBadge
+import com.almostblue.ui.components.rememberIsOnline
 import com.almostblue.ui.theme.AppTheme
 import com.almostblue.ui.theme.FontSize
 import com.almostblue.ui.theme.Spacing
@@ -65,12 +76,27 @@ import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.module.http.HttpRequestUtil
+import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.plugins.annotation.Circle
 import org.maplibre.android.plugins.annotation.CircleManager
 import org.maplibre.android.plugins.annotation.CircleOptions
 import org.maplibre.android.utils.ColorUtils
 
 private val SHEET_HEIGHT = 460.dp
+
+/** Rayon visible des pins (diamètre 24 dp). */
+private const val PIN_RADIUS_DP = 12f
+
+/**
+ * Rayon de la zone de tap autour d'un pin : 24 dp, soit une cible de 48 dp. Le plugin
+ * annotations ne teste que le disque dessiné ; on résout donc le tap nous-mêmes
+ * (pin le plus proche dans ce rayon, en pixels écran).
+ */
+private val PIN_TAP_RADIUS = 24.dp
+
+private const val MAP_DESCRIPTION =
+    "Carte des secteurs d'escalade. Chaque pin est un secteur, coloré selon les conditions : " +
+        "tu peux toucher un pin pour voir ses sous-secteurs."
 private val FRANCE_CENTER = LatLng(46.5, 2.3)
 
 /** Style raster OSM sans clé — équivalent de l'OSM_STYLE de MapScreen.tsx. */
@@ -90,10 +116,10 @@ private const val OSM_STYLE_JSON = """
 """
 
 /**
- * Carte des secteurs — port de MapScreen.tsx. Pins = cercles 18dp à bord blanc
- * (CircleManager, l'équivalent natif des ViewAnnotation RN), colorés par le
- * meilleur score des sous-secteurs. Panneau glissant : spring à l'ouverture,
- * timing 220 ms à la fermeture, overlay 40 %.
+ * Carte des secteurs — port de MapScreen.tsx. Pins = cercles de 24 dp à bord blanc
+ * (CircleManager), colorés par le meilleur score des sous-secteurs, avec une zone de
+ * tap de 48 dp. Panneau glissant : spring à l'ouverture, timing 220 ms à la fermeture,
+ * overlay 40 % ; le retour système le ferme.
  */
 @Composable
 fun MapScreen(onOpenSector: (String) -> Unit) {
@@ -101,7 +127,10 @@ fun MapScreen(onOpenSector: (String) -> Unit) {
     val context = LocalContext.current
     val graph = AppGraph.get(context)
     val scope = rememberCoroutineScope()
-    val sheetHeightPx = with(LocalDensity.current) { SHEET_HEIGHT.toPx() }
+    val density = LocalDensity.current
+    val sheetHeightPx = with(density) { SHEET_HEIGHT.toPx() }
+    val tapRadiusPx = with(density) { PIN_TAP_RADIUS.toPx() }
+    val online by rememberIsOnline()
 
     var selected by remember { mutableStateOf<Sector?>(null) }
     var sheetVisible by remember { mutableStateOf(false) }
@@ -133,11 +162,14 @@ fun MapScreen(onOpenSector: (String) -> Unit) {
         }
     }
 
+    BackHandler(enabled = sheetVisible) { closeSheet() }
+
     // Couleur des pins : toutes les requêtes en parallèle, une seule mise à
     // jour d'état à la fin ; une erreur réseau sur un secteur n'annule pas les
-    // autres (équivalent du Promise.allSettled de la v1.3).
-    LaunchedEffect(sectors) {
-        if (sectors.isEmpty()) return@LaunchedEffect
+    // autres (équivalent du Promise.allSettled de la v1.3). Relancé au retour
+    // du réseau ; hors ligne, on garde les couleurs déjà connues.
+    LaunchedEffect(sectors, online) {
+        if (sectors.isEmpty() || !online) return@LaunchedEffect
         pinColors = supervisorScope {
             sectors.map { sector ->
                 async {
@@ -156,7 +188,6 @@ fun MapScreen(onOpenSector: (String) -> Unit) {
 
     val accentRgba = ColorUtils.colorToRgbaString(colors.accent.toArgb())
     val whiteRgba = ColorUtils.colorToRgbaString(colors.white.toArgb())
-    val currentCircles by rememberUpdatedState(circles)
 
     // Pins = secteurs du catalogue (intégrés + importés) : recréés quand la liste change.
     LaunchedEffect(sectors, circleManager) {
@@ -166,7 +197,7 @@ fun MapScreen(onOpenSector: (String) -> Unit) {
             sector.id to manager.create(
                 CircleOptions()
                     .withLatLng(LatLng(sector.latitude, sector.longitude))
-                    .withCircleRadius(9f)
+                    .withCircleRadius(PIN_RADIUS_DP)
                     .withCircleColor(accentRgba)
                     .withCircleStrokeColor(whiteRgba)
                     .withCircleStrokeWidth(2.5f),
@@ -223,36 +254,57 @@ fun MapScreen(onOpenSector: (String) -> Unit) {
 
     Box(Modifier.fillMaxSize()) {
         AndroidView(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .semantics { contentDescription = MAP_DESCRIPTION },
             factory = {
                 mapView.apply {
+                    contentDescription = MAP_DESCRIPTION
                     getMapAsync { map ->
                         map.cameraPosition = CameraPosition.Builder()
                             .target(FRANCE_CENTER)
                             .zoom(5.0)
                             .build()
                         map.setStyle(Style.Builder().fromJson(OSM_STYLE_JSON)) { style ->
-                            val manager = CircleManager(this, map, style)
-                            manager.addClickListener { circle ->
-                                currentCircles.entries.find { it.value.id == circle.id }
-                                    ?.let { (id, _) ->
-                                        currentSectors.find { it.id == id }
-                                            ?.let(currentOpenSheet)
-                                    }
-                                true
+                            circleManager = CircleManager(this, map, style)
+                            map.addOnMapClickListener { point ->
+                                val hit = nearestSector(map, point, currentSectors, tapRadiusPx)
+                                hit?.let(currentOpenSheet)
+                                hit != null
                             }
-                            circleManager = manager
                         }
                     }
                 }
             },
         )
 
+        Column(
+            Modifier
+                .align(Alignment.TopStart)
+                .statusBarsPadding()
+                .padding(Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            if (!online) {
+                Text(
+                    "Hors ligne : carte et météo indisponibles",
+                    fontSize = FontSize.sm,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.background,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.warning)
+                        .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                )
+            }
+            MapLegend()
+        }
+
         if (sheetVisible) {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.4f))
+                    .background(colors.black.copy(alpha = 0.4f))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -277,6 +329,19 @@ fun MapScreen(onOpenSector: (String) -> Unit) {
     }
 }
 
+/** Secteur dont le pin est le plus proche du tap, dans un rayon de [radiusPx] pixels écran. */
+private fun nearestSector(map: MapLibreMap, tap: LatLng, sectors: List<Sector>, radiusPx: Float): Sector? {
+    val tapPoint = map.projection.toScreenLocation(tap)
+    return sectors
+        .map { sector ->
+            val p = map.projection.toScreenLocation(LatLng(sector.latitude, sector.longitude))
+            sector to Math.hypot((p.x - tapPoint.x).toDouble(), (p.y - tapPoint.y).toDouble())
+        }
+        .filter { (_, distance) -> distance <= radiusPx }
+        .minByOrNull { (_, distance) -> distance }
+        ?.first
+}
+
 @Composable
 private fun SectorSheet(
     sector: Sector,
@@ -287,6 +352,15 @@ private fun SectorSheet(
     val graph = AppGraph.get(LocalContext.current)
     val scope = rememberCoroutineScope()
     val favoriteIds by graph.sectorsRepo.favoriteIds.collectAsState(initial = emptyList())
+
+    // Prévision en cache (déjà chargée pour la couleur du pin) ; null hors ligne ou en erreur.
+    var summaries by remember(sector.id) { mutableStateOf<Map<String, SubSectorSummary>>(emptyMap()) }
+    LaunchedEffect(sector) {
+        summaries = runCatching {
+            val forecast = graph.openMeteo.getCachedForecast(sector.latitude, sector.longitude)
+            sector.subSectors.associate { it.id to getSubSectorSummary(forecast, it.orientation, it.rockType) }
+        }.getOrDefault(emptyMap())
+    }
 
     Column(
         modifier
@@ -331,6 +405,7 @@ private fun SectorSheet(
             FavoriteButton(
                 isFav = sector.id in favoriteIds,
                 onToggle = { scope.launch { graph.sectorsRepo.toggleFavorite(sector.id) } },
+                name = sector.name,
             )
         }
 
@@ -355,31 +430,39 @@ private fun SectorSheet(
                         .fillMaxWidth()
                         .padding(vertical = Spacing.sm),
                     horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(ss.name, fontSize = FontSize.md, color = colors.textPrimary)
                     Text(
-                        ss.orientation.name,
+                        ss.name,
                         fontSize = FontSize.md,
-                        fontWeight = FontWeight.Medium,
-                        color = colors.textMuted,
+                        color = colors.textPrimary,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = Spacing.md),
                     )
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            ss.orientation.label,
+                            fontSize = FontSize.sm,
+                            fontWeight = FontWeight.Medium,
+                            color = colors.textMuted,
+                        )
+                        ScoreBadge(summaries[ss.id], Modifier.padding(top = Spacing.xs))
+                    }
                 }
                 HorizontalDivider(color = colors.border, thickness = 1.dp)
             }
         }
 
-        Text(
-            "Voir le détail →",
-            fontSize = FontSize.md,
-            fontWeight = FontWeight.SemiBold,
-            color = colors.white,
+        Button(
+            onClick = onNavigateToDetail,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
-                .background(colors.accent)
-                .clickable(onClick = onNavigateToDetail)
-                .padding(vertical = Spacing.md),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
+                .heightIn(min = 48.dp),
+            shape = RoundedCornerShape(10.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.white),
+        ) {
+            Text("Voir le détail →", fontSize = FontSize.md, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
