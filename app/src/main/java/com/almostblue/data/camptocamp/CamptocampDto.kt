@@ -37,7 +37,18 @@ data class C2cLicense(
     @SerialName("attribution_url") val attributionUrl: String? = null,
 )
 
-/** Résumé d'un waypoint : résultats de recherche et associations. Sans orientation ni roche. */
+/** Zone géographique rattachée à un document (`area_type` : country, admin_limits, range). */
+@Serializable
+data class C2cArea(
+    @SerialName("document_id") val documentId: Long,
+    @SerialName("area_type") val areaType: String? = null,
+    val locales: List<C2cLocale> = emptyList(),
+)
+
+/**
+ * Résumé d'un waypoint : résultats de recherche et associations. Sans orientation, sans
+ * roche et sans lien parent/enfant (l'API n'en donne aucun dans les listes).
+ */
 @Serializable
 data class C2cWaypointSummary(
     @SerialName("document_id") val documentId: Long,
@@ -45,6 +56,7 @@ data class C2cWaypointSummary(
     val elevation: Int? = null,
     val geometry: C2cGeometry? = null,
     val locales: List<C2cLocale> = emptyList(),
+    val areas: List<C2cArea> = emptyList(),
 )
 
 @Serializable
@@ -116,3 +128,9 @@ fun C2cGeometry?.toLatLon(): LatLon? {
 /** Titre : français, sinon anglais, sinon le premier disponible. */
 fun List<C2cLocale>.bestTitle(): String? =
     (firstOrNull { it.lang == "fr" } ?: firstOrNull { it.lang == "en" } ?: firstOrNull())?.title?.trim()
+
+/** Région affichable : département ou équivalent (admin_limits), sinon massif, sinon pays. */
+fun C2cWaypointSummary.region(): String? =
+    listOf("admin_limits", "range", "country").firstNotNullOfOrNull { type ->
+        areas.firstOrNull { it.areaType == type }?.locales?.bestTitle()
+    }

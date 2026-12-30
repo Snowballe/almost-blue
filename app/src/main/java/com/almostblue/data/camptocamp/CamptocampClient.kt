@@ -70,6 +70,10 @@ class CamptocampClient(
         return get("waypoints", params, forceRefresh, ::parseC2cSearch)
     }
 
+    /** [searchSites] avec titre, région et secteurs probables marqués (voir [toSearchHits]). Même cache. */
+    suspend fun searchSiteHits(query: String, limit: Int = 20, forceRefresh: Boolean = false): List<C2cSearchHit> =
+        toSearchHits(searchSites(query, limit, forceRefresh))
+
     /**
      * Site + documents complets de ses secteurs enfants → [ImportedSector] ; null sans GPS.
      * Coût : 1 + N requêtes (N = secteurs enfants `climbing_outdoor`), toutes mises en cache.
