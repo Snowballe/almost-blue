@@ -59,13 +59,37 @@ fun countOf(n: Int, singular: String, plural: String = singular + "s"): String =
 
 private val WINDOW_DAY_FORMAT = DateTimeFormatter.ofPattern("EEE d", Locale.FRENCH)
 
-/** « mer. 30, 14h-17h », ou « mer. 30, 14h » pour un créneau unique. */
+/** Heure en minutes depuis minuit → « 17h32 », ou « 17h » à l'heure pile. */
+fun formatClock(minutes: Int): String {
+    val h = minutes / 60
+    val m = minutes % 60
+    return if (m == 0) "${h}h" else "${h}h%02d".format(m)
+}
+
+/**
+ * « mer. 30, 14h-17h », ou « mer. 30, 14h » pour un créneau unique. Bornes ramenées
+ * au lever et au coucher du soleil quand ils tombent dans la fenêtre : « ven. 1, 16h-17h32 ».
+ */
 fun formatWindow(w: GoodWindow): String {
     val day = WINDOW_DAY_FORMAT.format(LocalDate.parse(w.date))
-    return if (w.startHour == w.endHour) "$day, ${w.startHour}h" else "$day, ${w.startHour}h-${w.endHour}h"
+    if (w.startHour == w.endHour) return "$day, ${w.startHour}h"
+    return "$day, ${formatClock(w.displayStartMinutes)}-${formatClock(w.displayEndMinutes)}"
 }
 
 fun nextWindowText(w: GoodWindow): String = "Prochaine fenêtre grimpable : ${formatWindow(w)}"
+
+/**
+ * Avertissement quand la fenêtre déborde sur la nuit ; null sinon, et toujours en repli
+ * 7h-20h (lever et coucher inconnus).
+ */
+fun windowNightWarning(w: GoodWindow): String? {
+    val daylight = w.daylight ?: return null
+    val parts = buildList {
+        if (w.startsBeforeSunrise) add("Avant ${formatClock(daylight.sunriseMinutes)}, il fait encore nuit.")
+        if (w.endsAfterSunset) add("De nuit après ${formatClock(daylight.sunsetMinutes)} : pense à ta frontale.")
+    }
+    return parts.takeIf { it.isNotEmpty() }?.joinToString(" ")
+}
 
 /** Fenêtre la plus proche ; null si aucune. */
 fun earliestWindow(windows: List<GoodWindow?>): GoodWindow? =

@@ -407,7 +407,9 @@ private fun SubSectorRow(
     } else {
         null
     }
-    val window = summary?.nextGoodWindow?.takeIf { summary.score == WeatherScore.GOOD }?.let(::nextWindowText)
+    val goodWindow = summary?.nextGoodWindow?.takeIf { summary.score == WeatherScore.GOOD }
+    val window = goodWindow?.let(::nextWindowText)
+    val nightWarning = goodWindow?.let(::windowNightWarning)
 
     Column {
         Column(
@@ -461,6 +463,9 @@ private fun SubSectorRow(
                         if (window != null) {
                             Text(window, fontSize = FontSize.sm, color = colors.good, modifier = Modifier.align(Alignment.CenterVertically))
                         }
+                    }
+                    if (nightWarning != null) {
+                        Text(nightWarning, fontSize = FontSize.sm, color = colors.warning, modifier = Modifier.padding(top = Spacing.xs))
                     }
                 }
                 // Étage 3 : roche (si elle diffère d'une ligne à l'autre) puis notes.

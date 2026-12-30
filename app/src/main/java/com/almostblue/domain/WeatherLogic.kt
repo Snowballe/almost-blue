@@ -472,7 +472,12 @@ fun getSubSectorSummary(
         } else if (!isGood || !contiguous) {
             val first = scored[windowStart].first
             val last = scored[i - 1].first
-            nextGoodWindow = GoodWindow(date = first.date, startHour = first.hour, endHour = last.hour + 1)
+            nextGoodWindow = GoodWindow(
+                date = first.date,
+                startHour = first.hour,
+                endHour = last.hour + 1,
+                daylight = forecast.daylight[first.date],
+            )
             break
         }
     }

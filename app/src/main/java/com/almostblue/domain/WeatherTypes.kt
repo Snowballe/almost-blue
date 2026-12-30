@@ -39,7 +39,25 @@ data class GoodWindow(
     val date: String,
     val startHour: Int,
     val endHour: Int,
-)
+    /**
+     * Lever et coucher du soleil de [date] quand ils sont connus ; null en repli 7h-20h.
+     * Sert seulement à l'affichage : un créneau gardé (au moins 30 min de jour) peut
+     * commencer avant le lever ou finir après le coucher.
+     */
+    val daylight: Daylight? = null,
+) {
+    /** Le premier créneau commence de nuit (avant le lever). */
+    val startsBeforeSunrise: Boolean get() = daylight != null && startHour * 60 < daylight.sunriseMinutes
+
+    /** Le dernier créneau finit de nuit (après le coucher). */
+    val endsAfterSunset: Boolean get() = daylight != null && endHour * 60 > daylight.sunsetMinutes
+
+    /** Début affiché, en minutes depuis minuit : le lever s'il tombe dans le premier créneau. */
+    val displayStartMinutes: Int get() = if (startsBeforeSunrise) daylight!!.sunriseMinutes else startHour * 60
+
+    /** Fin affichée, en minutes depuis minuit : le coucher s'il tombe dans le dernier créneau. */
+    val displayEndMinutes: Int get() = if (endsAfterSunset) daylight!!.sunsetMinutes else endHour * 60
+}
 
 data class SubSectorSummary(
     val score: WeatherScore,

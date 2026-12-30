@@ -53,6 +53,16 @@ class DaylightTest {
     }
 
     @Test
+    fun `fenetre - porte le lever et le coucher du jour, null en repli`() {
+        val w = window(forecast("2026-12-30", "08:06", "17:32"), "2026-12-30")!!
+        assertEquals(Daylight(8 * 60 + 6, 17 * 60 + 32), w.daylight)
+        assertEquals(18, w.endHour) // créneau de 17h gardé (32 min de jour) : le scoring ne change pas
+        assertTrue(w.endsAfterSunset)
+        assertEquals(17 * 60 + 32, w.displayEndMinutes)
+        assertNull(window(forecast("2026-12-30", null, null), "2026-12-30")!!.daylight)
+    }
+
+    @Test
     fun `hiver - Brest, lever a 9h05, le creneau de 9h compte`() {
         val w = window(forecast("2026-12-30", "09:05", "17:15"), "2026-12-30")!!
         assertEquals(9, w.startHour)

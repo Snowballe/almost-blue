@@ -4,6 +4,7 @@ import com.almostblue.data.Sector
 import com.almostblue.data.SubSector
 import com.almostblue.data.camptocamp.C2cSearchHit
 import com.almostblue.data.camptocamp.C2cWaypointSummary
+import com.almostblue.domain.Daylight
 import com.almostblue.domain.GoodWindow
 import com.almostblue.domain.Orientation
 import com.almostblue.domain.RockType
@@ -56,6 +57,53 @@ class SectorUiTextTest {
     fun `fenetre - jour abrege, plage avec tiret simple`() {
         assertEquals("Prochaine fenêtre grimpable : mer. 30, 14h-17h", nextWindowText(GoodWindow("2026-12-30", 14, 17)))
         assertEquals("mer. 30, 14h", formatWindow(GoodWindow("2026-12-30", 14, 14)))
+    }
+
+    @Test
+    fun `heure - minutes a deux chiffres, rien a l'heure pile`() {
+        assertEquals("17h32", formatClock(17 * 60 + 32))
+        assertEquals("8h06", formatClock(8 * 60 + 6))
+        assertEquals("17h", formatClock(17 * 60))
+    }
+
+    @Test
+    fun `fenetre finie avant le coucher - heures pleines, pas d'avertissement`() {
+        // L'Impératrice le 1er janvier : lever 8h06, coucher 17h32 ; fenêtre 14h-17h
+        val w = GoodWindow("2027-01-01", 14, 17, Daylight(8 * 60 + 6, 17 * 60 + 32))
+        assertEquals("ven. 1, 14h-17h", formatWindow(w))
+        assertNull(windowNightWarning(w))
+        // Fin pile au coucher : pas de débord non plus
+        val pile = GoodWindow("2027-01-01", 14, 17, Daylight(8 * 60 + 6, 17 * 60))
+        assertEquals("ven. 1, 14h-17h", formatWindow(pile))
+        assertNull(windowNightWarning(pile))
+    }
+
+    @Test
+    fun `fenetre qui deborde sur le coucher - fin au coucher, frontale`() {
+        val w = GoodWindow("2027-01-01", 16, 18, Daylight(8 * 60 + 6, 17 * 60 + 32))
+        assertEquals("Prochaine fenêtre grimpable : ven. 1, 16h-17h32", nextWindowText(w))
+        assertEquals("De nuit après 17h32 : pense à ta frontale.", windowNightWarning(w))
+    }
+
+    @Test
+    fun `fenetre qui commence avant le lever - debut au lever, encore nuit`() {
+        val w = GoodWindow("2027-01-01", 8, 11, Daylight(8 * 60 + 6, 17 * 60 + 32))
+        assertEquals("ven. 1, 8h06-11h", formatWindow(w))
+        assertEquals("Avant 8h06, il fait encore nuit.", windowNightWarning(w))
+        // Toute la journée : les deux avertissements
+        val all = GoodWindow("2027-01-01", 8, 18, Daylight(8 * 60 + 6, 17 * 60 + 32))
+        assertEquals("ven. 1, 8h06-17h32", formatWindow(all))
+        assertEquals(
+            "Avant 8h06, il fait encore nuit. De nuit après 17h32 : pense à ta frontale.",
+            windowNightWarning(all),
+        )
+    }
+
+    @Test
+    fun `repli sans lever ni coucher - heures pleines, pas d'avertissement`() {
+        val w = GoodWindow("2027-01-01", 16, 21)
+        assertEquals("ven. 1, 16h-21h", formatWindow(w))
+        assertNull(windowNightWarning(w))
     }
 
     @Test

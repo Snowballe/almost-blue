@@ -333,6 +333,9 @@ private fun SectorRow(
                     }
                     (outlook as? RowOutlook.Ready)?.outlook?.nextWindow?.let { w ->
                         Text(nextWindowText(w), fontSize = FontSize.sm, color = colors.good, modifier = center)
+                        windowNightWarning(w)?.let { warning ->
+                            Text(warning, fontSize = FontSize.sm, color = colors.warning, modifier = center)
+                        }
                     }
                 }
                 if (match.matchedSubSectors.isNotEmpty()) {
