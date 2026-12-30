@@ -6,7 +6,7 @@ Application Android native (Kotlin + Compose) qui alerte les grimpeurs outdoor
 quand une fenêtre météo favorable s'ouvre sur leurs secteurs d'escalade suivis,
 hors saison estivale.
 
-## État d'avancement (v2.0 — Kotlin)
+## État d'avancement (v2.3 — Kotlin)
 
 - ✅ Réécriture native complète de la v1.3 RN, à parité stricte (2026-07)
 - ✅ Secteurs hardcodés (8 sites, 72 sous-secteurs) + favoris DataStore
@@ -17,7 +17,9 @@ hors saison estivale.
 - ✅ Fiabilité background : exemption batterie + alarmes exactes + hibernation estivale
 - ✅ Thème sombre/clair effectif
 - ✅ Release R8 signée : 13,4 Mo (vs ~25 Mo RN)
-- ⏳ Checklist de parité device avant merge → main (voir PLAN-KOTLIN.md § M6)
+- ✅ Parité device validée, Kotlin sur `main` (tag v2.0)
+- ✅ Bonus « conditions excellentes » : plafond du score à 10 (v2.1)
+- ✅ Journal de fiabilité dans Réglages (dernier check, dernier digest)
 - ⏳ Corriger les orientations marquées « estimée » dans `data/Sectors.kt`
 - ⏳ Affinage / calibration des seuils météo
 - ❌ iOS abandonné (pas de Mac ni compte Apple Developer)
@@ -40,5 +42,5 @@ hors saison estivale.
 
 - Calibration des poids/seuils météo (`ScoreWeights` dans `domain/WeatherLogic.kt`)
   — notamment `BASE = 6` vs `THRESHOLD_GOOD = 6.0` (modèle optimiste par construction)
-- IDs de notification : `nextAlertId` repart à 100 à chaque process (une alerte
-  peut en remplacer une autre après redémarrage) — hérité de la bascule, sans gravité
+- Source des secteurs : API Oblyk (clé d'organisation requise, inscription fermée)
+  ou alternative ouverte

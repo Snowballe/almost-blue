@@ -16,7 +16,7 @@ météo favorable s'ouvre sur leurs secteurs d'escalade suivis, hors saison esti
 | Carte | MapLibre Android + plugin annotations, tuiles raster OSM (sans clé) |
 | Tâches fond | WorkManager (check périodique) + AlarmManager exact (digest) + BootReceiver |
 | Notifications | NotificationManager natif, canal `weather-alerts` HIGH |
-| Tests | JUnit — domaine + data + notifications (177 tests) |
+| Tests | JUnit — domaine + data + notifications |
 | Release | R8/minify + shrinkResources, ABI `arm64-v8a` seule (device perso) |
 
 ## Palette — dark crépusculaire (référence : Chet Baker, "Almost Blue")
@@ -44,12 +44,14 @@ com.almostblue
 
 ```kotlin
 Sector(id, name, latitude, longitude, altitude?, notes?, subSectors)
-SubSector(id, name, orientation, rockType /* FAST | SLOW */, notes?)
+SubSector(id, name, orientation, rockType /* FAST | FAST_RESERVED | SLOW */, notes?)
 ```
 
-`rockType` est **requis** : `FAST` (granite/grès, sèche en quelques heures) vs
-`SLOW` (calcaire/conglomérat, peut suinter 24h+). Il pilote la fenêtre de pluie
-récente (6h vs 24h) et la sévérité du malus.
+`rockType` est **requis** : `FAST` (granite/quartzite, sèche en quelques heures),
+`FAST_RESERVED` (grès/schiste/basalte : sèche comme `FAST`, malus de réserve
+après toute pluie des 24h) ou `SLOW` (calcaire/conglomérat, peut suinter 24h+).
+Il pilote la fenêtre de pluie récente (6h vs 24h) et la sévérité du malus.
+Mêmes classes que `rock_class.rb` côté Oblyk.
 
 - Un sous-secteur hérite du GPS du secteur parent (un seul appel météo par secteur).
 - L'orientation appartient au sous-secteur ; grand site multi-expositions → deux `Sector`.
@@ -58,7 +60,7 @@ récente (6h vs 24h) et la sévérité du malus.
 ## Commandes
 
 ```bash
-./gradlew test                 # 177 tests JUnit
+./gradlew test                 # tests JUnit
 ./gradlew lint                 # Android lint
 ./gradlew installDebug         # APK debug
 ./build-release.sh             # APK release signé → dist/almost-blue-vX.Y.apk
@@ -73,7 +75,7 @@ a divergé depuis (bonus d'excellence) ; les tests font foi.
 - **Modèle additif pondéré** : chaque créneau part de `BASE` puis bonus/malus
   (précipitations, codes WMO, proba de pluie, température, vent, pluie récente ×
   exposition). Tous les poids dans `ScoreWeights` — recalibrer **là**, jamais inline.
-- Score [0,10] → `WeatherScore` : ≥ 6.0 `GOOD`, ≥ 4.0 `OK`, sinon `BAD`.
+- Score [0,10] → `WeatherScore` : ≥ 7.0 `GOOD`, ≥ 4.0 `OK`, sinon `BAD`.
 - `getSubSectorSummary(forecast, orientation, rockType, horizonHours = 72)` →
   meilleur score (créneaux de jour 7h-20h) + première fenêtre `GOOD` contiguë.
 - **Correctif d'orientation appliqué au *seuil* `MIN_TEMP`**, pas à la température
@@ -84,7 +86,8 @@ a divergé depuis (bonus d'excellence) ; les tests font foi.
   roche sèche) : sécheresse prolongée +2.0, température idéale friction +1.5
   (bande 5–18°C décalée par le correctif d'orientation). Plafond = 10.0 pile
   dès clair + sec + temp idéale — sans dépendre du vent séchant, qui sature via
-  le clamp ; un créneau juste « sans problème » reste ~6.5.
+  le clamp. Un créneau propre neutre vaut 8.0 ; tout créneau non propre
+  plafonne vers 6.5, donc `OK` : le seuil `GOOD` à 7 sépare les deux.
 
 ## Notifications & background
 
